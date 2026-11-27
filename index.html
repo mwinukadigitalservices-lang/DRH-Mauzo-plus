@@ -1,0 +1,924 @@
+    <script>
+        (function () {
+            'use strict';
+
+            const SafeStore = {
+                get(key, fallback) {
+                    try {
+                        const raw = localStorage.getItem(key);
+                        return raw !== null ? JSON.parse(raw) : fallback;
+                    } catch (err) {
+                        return fallback;
+                    }
+                },
+                set(key, val) {
+                    try {
+                        localStorage.setItem(key, JSON.stringify(val));
+                    } catch (err) {
+                        console.warn('Storage write skipped:', err);
+                    }
+                },
+                remove(key) {
+                    try {
+                        localStorage.removeItem(key);
+                    } catch (err) {}
+                }
+            };
+
+            const KEYS = {
+                USER: 'drh_plus_user_v4',
+                BG: 'drh_plus_bg_v4',
+                DRH_LOGO: 'drh_plus_drh_logo_v4',
+                DEV_LOGO: 'drh_plus_dev_logo_v4'
+            };
+
+            function svgToDataUrl(svgMarkup) {
+                return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup.trim());
+            }
+
+            const DEFAULT_DRH_LOGO_URL = svgToDataUrl(`
+                <svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="420" height="220" fill="#050505"/>
+                    <path d="M 185 18 A 92 92 0 1 0 232 182" fill="none" stroke="#0d2c6c" stroke-width="8" stroke-linecap="round"/>
+                    <circle cx="132" cy="18" r="15" fill="#43a02a"/>
+                    <circle cx="242" cy="45" r="10" fill="#43a02a"/>
+                    <circle cx="32" cy="108" r="19" fill="#43a02a"/>
+                    <circle cx="106" cy="195" r="17" fill="#43a02a"/>
+                    <circle cx="222" cy="180" r="13" fill="#43a02a"/>
+                    <path d="M 105 55 L 175 26 C 180 24 184 28 184 33 L 184 115 L 105 148 Z" fill="#0066cc"/>
+                    <path d="M 88 145 L 165 112 L 165 155 C 165 160 161 164 156 166 L 96 190 C 91 192 88 188 88 183 Z" fill="#e5e2dc"/>
+                    <path d="M 62 84 L 136 53 C 141 51 145 55 145 60 L 145 142 L 71 173 C 66 175 62 171 62 166 Z" fill="#e69d24"/>
+                    <circle cx="114" cy="90" r="9" fill="#29b6f6"/>
+                    <polygon points="73,95 95,84 102,114 81,123" fill="#01579b"/>
+                    <polygon points="78,99 98,91 104,116 84,124" fill="#29b6f6"/>
+                    <path d="M 96 116 C 110 116 118 106 123 98 C 134 106 135 129 118 141 C 106 149 91 149 82 144 C 96 144 110 136 112 124 C 105 124 99 121 96 116 Z" fill="#0277bd"/>
+                    <text x="192" y="122" font-family="Arial Narrow, Impact, sans-serif" font-weight="900" font-size="88" fill="#f28522" letter-spacing="2">DRH</text>
+                    <text x="192" y="145" font-family="Arial, sans-serif" font-weight="800" font-size="13.5" fill="#1e88e5" letter-spacing="0.4">DIMETOCLASA REALHOPE LIMITED</text>
+                    <line x1="192" y1="150" x2="404" y2="150" stroke="#1e88e5" stroke-width="2"/>
+                    <rect x="192" y="156" width="160" height="22" fill="none" stroke="#90a4ae" stroke-width="1.2"/>
+                    <text x="200" y="172" font-family="Arial, sans-serif" font-style="italic" font-weight="700" font-size="14" fill="#b0bec5" letter-spacing="1.5">P.O.BOX 71413</text>
+                </svg>
+            `);
+
+            const DEFAULT_DEV_LOGO_URL = svgToDataUrl(`
+                <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="devGrad" cx="50%" cy="65%" r="60%">
+                            <stop offset="0%" stop-color="#ea580c"/>
+                            <stop offset="55%" stop-color="#334155"/>
+                            <stop offset="100%" stop-color="#090d16"/>
+                        </radialGradient>
+                    </defs>
+                    <rect width="120" height="120" fill="url(#devGrad)"/>
+                    <g stroke="#cbd5e1" stroke-width="2" stroke-linecap="round">
+                        <line x1="55" y1="55" x2="28" y2="18"/>
+                        <line x1="60" y1="52" x2="44" y2="12"/>
+                        <line x1="66" y1="52" x2="62" y2="10"/>
+                        <line x1="72" y1="55" x2="82" y2="15"/>
+                        <line x1="76" y1="60" x2="96" y2="26"/>
+                    </g>
+                    <g fill="#dc2626">
+                        <polygon points="28,18 22,25 32,27"/>
+                        <polygon points="44,12 39,20 48,21"/>
+                        <polygon points="62,10 58,18 66,18"/>
+                        <polygon points="82,15 76,22 85,24"/>
+                        <polygon points="96,26 88,31 96,36"/>
+                    </g>
+                    <path d="M 24 115 C 24 78 38 64 60 64 C 82 64 96 78 96 115 Z" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                    <path d="M 46 46 C 46 30 74 30 74 46 L 72 66 L 60 72 L 48 66 Z" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                    <line x1="50" y1="49" x2="70" y2="49" stroke="#0f172a" stroke-width="3"/>
+                    <circle cx="34" cy="84" r="2.2" fill="#fb923c"/>
+                    <circle cx="84" cy="78" r="2.5" fill="#fbbf24"/>
+                    <circle cx="52" cy="94" r="2" fill="#f97316"/>
+                </svg>
+            `);
+
+            function dateOffsetStr(days) {
+                const d = new Date();
+                d.setDate(d.getDate() + days);
+                return d.toISOString().split('T')[0];
+            }
+
+            const state = {
+                user: SafeStore.get(KEYS.USER, null),
+                products: [],
+                sales: [],
+                drhLogo: SafeStore.get(KEYS.DRH_LOGO, DEFAULT_DRH_LOGO_URL),
+                devLogo: SafeStore.get(KEYS.DEV_LOGO, DEFAULT_DEV_LOGO_URL),
+                currentPage: 'dashboard',
+                dbConnected: false
+            };
+
+            // =====================================================
+            // NEON API CLIENT (/api/db)
+            // =====================================================
+            async function apiGetAll() {
+                const res = await fetch('/api/db', { method: 'GET' });
+                const json = await res.json();
+                if (!res.ok) throw new Error(json.error || 'Imeshindwa kuvuta data kutoka Neon');
+                return {
+                    products: Array.isArray(json.products) ? json.products : [],
+                    sales: Array.isArray(json.sales) ? json.sales : []
+                };
+            }
+
+            async function apiPost(action, data) {
+                const res = await fetch('/api/db', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, data })
+                });
+                const json = await res.json();
+                if (!res.ok) throw new Error(json.error || 'Imeshindwa kuhifadhi kwenye Neon');
+                return json;
+            }
+
+            async function syncFromNeon(showToast = false) {
+                try {
+                    const fresh = await apiGetAll();
+                    state.products = fresh.products;
+                    state.sales = fresh.sales;
+                    state.dbConnected = true;
+                    refreshUI();
+                    if (showToast) notify('Data zimesawazishwa na Neon!', '#059669');
+                } catch (err) {
+                    state.dbConnected = false;
+                    console.error(err);
+                    if (showToast) {
+                        notify('Imeshindwa kuunganika na Neon (/api/db). Hakikisha DATABASE_URL ipo Vercel.', '#dc2626');
+                    }
+                }
+            }
+
+            function formatMoney(num) {
+                return Number(num || 0).toLocaleString('en-US');
+            }
+
+            function renderLogos() {
+                const drhSrc = state.drhLogo || DEFAULT_DRH_LOGO_URL;
+                const devSrc = state.devLogo || DEFAULT_DEV_LOGO_URL;
+
+                document.querySelectorAll('.drh-logo-target').forEach(el => {
+                    el.innerHTML = `<img src="${drhSrc}" alt="DRH Logo">`;
+                });
+                document.querySelectorAll('.dev-logo-target').forEach(el => {
+                    el.innerHTML = `<img src="${devSrc}" alt="Developer Logo">`;
+                });
+            }
+
+            function bindImageUpload(inputId, storageKey, stateProp, label) {
+                const inputEl = document.getElementById(inputId);
+                if (!inputEl) return;
+                inputEl.addEventListener('change', function (e) {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = function (evt) {
+                        state[stateProp] = evt.target.result;
+                        SafeStore.set(storageKey, evt.target.result);
+                        renderLogos();
+                        launchFireworks();
+                        notify(`${label} imepakiwa na kuhifadhiwa!`, '#059669');
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            bindImageUpload('loginLogoInput', KEYS.DRH_LOGO, 'drhLogo', 'Logo ya DRH');
+            bindImageUpload('settingsDrhLogoInput', KEYS.DRH_LOGO, 'drhLogo', 'Logo ya DRH');
+            bindImageUpload('settingsDevLogoInput', KEYS.DEV_LOGO, 'devLogo', 'Logo ya Developer');
+
+            // =====================================================
+            // FIREWORKS ENGINE
+            // =====================================================
+            const canvas = document.getElementById('fireworksCanvas');
+            const ctx = canvas.getContext('2d');
+            let sparks = [];
+            let animRunning = false;
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            function spawnBurst(cx, cy) {
+                const palette = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ec4899', '#fde047'];
+                for (let i = 0; i < 48; i++) {
+                    const angle = (Math.PI * 2 * i) / 48 + (Math.random() * 0.2);
+                    const speed = 2.2 + Math.random() * 5.8;
+                    sparks.push({
+                        x: cx,
+                        y: cy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        decay: 0.014 + Math.random() * 0.015,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        size: 2.2 + Math.random() * 2.5
+                    });
+                }
+            }
+
+            function tickFireworks() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                sparks = sparks.filter(s => s.alpha > 0);
+                for (const s of sparks) {
+                    s.vx *= 0.96;
+                    s.vy = s.vy * 0.96 + 0.07;
+                    s.x += s.vx;
+                    s.y += s.vy;
+                    s.alpha -= s.decay;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, s.alpha);
+                    ctx.fillStyle = s.color;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+                if (sparks.length > 0) {
+                    requestAnimationFrame(tickFireworks);
+                } else {
+                    animRunning = false;
+                }
+            }
+
+            window.launchFireworks = function () {
+                const w = canvas.width || window.innerWidth;
+                const h = canvas.height || window.innerHeight;
+                spawnBurst(w * 0.26, h * 0.30);
+                setTimeout(() => spawnBurst(w * 0.74, h * 0.26), 150);
+                setTimeout(() => spawnBurst(w * 0.50, h * 0.22), 300);
+                setTimeout(() => spawnBurst(w * 0.34, h * 0.48), 450);
+                setTimeout(() => spawnBurst(w * 0.66, h * 0.44), 600);
+                if (!animRunning) {
+                    animRunning = true;
+                    tickFireworks();
+                }
+            };
+
+            window.notify = function (msg, bg = '#1d4ed8') {
+                const box = document.getElementById('toastBox');
+                const el = document.createElement('div');
+                el.className = 'toast';
+                el.style.background = bg;
+                el.textContent = msg;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 3400);
+            };
+
+            // =====================================================
+            // LOGIN & LOGOUT
+            // =====================================================
+            function syncAuthUI() {
+                const loginScreen = document.getElementById('loginScreen');
+                const appShell = document.getElementById('appShell');
+                if (!state.user) {
+                    loginScreen.classList.remove('hidden');
+                    appShell.classList.add('hidden');
+                } else {
+                    loginScreen.classList.add('hidden');
+                    appShell.classList.remove('hidden');
+                    document.getElementById('headerUserName').textContent = '👤 ' + state.user;
+                    document.getElementById('drawerUserName').textContent = state.user;
+                    document.getElementById('dashWelcomeUser').textContent = state.user;
+                }
+            }
+
+            document.getElementById('loginForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const name = document.getElementById('loginUserInput').value.trim();
+                if (!name) return;
+                state.user = name;
+                SafeStore.set(KEYS.USER, name);
+                syncAuthUI();
+                switchPage('dashboard');
+                launchFireworks();
+                notify(`Karibu, ${name}!`, '#059669');
+                await syncFromNeon(false);
+            });
+
+            document.getElementById('logoutBtn').addEventListener('click', function () {
+                launchFireworks();
+                state.user = null;
+                SafeStore.remove(KEYS.USER);
+                document.getElementById('loginUserInput').value = '';
+                setTimeout(() => {
+                    syncAuthUI();
+                    notify('Umetoka kwenye mfumo (Logged Out).', '#334155');
+                }, 260);
+            });
+
+            // =====================================================
+            // DRAWER & ROUTING
+            // =====================================================
+            const navDrawer = document.getElementById('navDrawer');
+            const drawerOverlay = document.getElementById('drawerOverlay');
+
+            window.openDrawer = function () {
+                navDrawer.classList.add('open');
+                drawerOverlay.classList.remove('hidden');
+            };
+            window.closeDrawer = function () {
+                navDrawer.classList.remove('open');
+                drawerOverlay.classList.add('hidden');
+            };
+
+            document.getElementById('openMenuBtn').addEventListener('click', openDrawer);
+            document.getElementById('closeMenuBtn').addEventListener('click', closeDrawer);
+            drawerOverlay.addEventListener('click', closeDrawer);
+
+            function switchPage(pageKey) {
+                const sections = document.querySelectorAll('.section-view');
+                const target = document.getElementById('page-' + pageKey);
+                if (!target) return;
+
+                state.currentPage = pageKey;
+                sections.forEach(sec => sec.classList.add('hidden'));
+                target.classList.remove('hidden');
+
+                document.querySelectorAll('.nav-link').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.page === pageKey);
+                });
+
+                closeDrawer();
+                refreshUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            document.querySelectorAll('.nav-link').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    switchPage(this.getAttribute('data-page'));
+                });
+            });
+
+            // =====================================================
+            // ALARMS
+            // =====================================================
+            function getProductAlarms(prod) {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const exp = new Date(prod.expireDate);
+                exp.setHours(0, 0, 0, 0);
+                const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+
+                const alarms = [];
+                if (isNaN(diffDays) || diffDays <= 0) {
+                    alarms.push({
+                        badgeClass: 'badge-red',
+                        rowClass: 'row-expired',
+                        label: 'IME-EXPIRE',
+                        detail: `Ili-expire tarehe ${prod.expireDate}`
+                    });
+                } else if (diffDays <= 30) {
+                    alarms.push({
+                        badgeClass: 'badge-yellow',
+                        rowClass: 'row-expiring',
+                        label: `INAKARIBIA EXPIRE (${diffDays}d)`,
+                        detail: `Ita-expire tarehe ${prod.expireDate} (siku ${diffDays} zimebaki)`
+                    });
+                }
+
+                if (Number(prod.qty) <= 5) {
+                    alarms.push({
+                        badgeClass: 'badge-purple',
+                        rowClass: alarms.length === 0 ? 'row-lowstock' : alarms[0].rowClass,
+                        label: 'LOW STOCK',
+                        detail: `Stock imebaki kidogo: ${prod.qty} ${prod.unit}`
+                    });
+                }
+
+                return alarms;
+            }
+
+            function collectAllAlarms() {
+                const items = [];
+                state.products.forEach(prod => {
+                    getProductAlarms(prod).forEach(al => items.push({ product: prod, ...al }));
+                });
+                return items;
+            }
+
+            document.getElementById('notifBellBtn').addEventListener('click', () => {
+                launchFireworks();
+                document.getElementById('notifModal').classList.remove('hidden');
+            });
+            window.closeNotifModal = function () {
+                document.getElementById('notifModal').classList.add('hidden');
+            };
+
+            // =====================================================
+            // 2. REGISTER PRODUCT -> NEON
+            // =====================================================
+            document.getElementById('registerForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const name = document.getElementById('regName').value.trim();
+                const qty = parseFloat(document.getElementById('regQty').value);
+                const unit = document.getElementById('regUnit').value;
+                const buyPrice = parseFloat(document.getElementById('regBuyPrice').value);
+                const sellPrice = parseFloat(document.getElementById('regSellPrice').value);
+                const expireDate = document.getElementById('regExpire').value;
+
+                if (!name || isNaN(qty) || qty <= 0 || !expireDate) {
+                    notify('Tafadhali jaza taarifa zote sahihi za bidhaa.', '#dc2626');
+                    return;
+                }
+
+                const newProd = {
+                    id: 'prod-' + Date.now(),
+                    name,
+                    qty,
+                    unit,
+                    buyPrice: isNaN(buyPrice) ? 0 : buyPrice,
+                    sellPrice: isNaN(sellPrice) ? 0 : sellPrice,
+                    expireDate
+                };
+
+                try {
+                    await apiPost('ADD_PRODUCT', newProd);
+                    state.products.unshift(newProd);
+                    e.target.reset();
+                    launchFireworks();
+                    notify(`Bidhaa "${name}" imehifadhiwa Neon!`, '#059669');
+                    refreshUI();
+                } catch (err) {
+                    notify(`Hitilafu kuhifadhi bidhaa: ${err.message}`, '#dc2626');
+                }
+            });
+
+            // =====================================================
+            // 3. STOCK TABLE, EDIT & DELETE -> NEON
+            // =====================================================
+            document.getElementById('stockSearch').addEventListener('input', renderStockTable);
+
+            function renderStockTable() {
+                const tbody = document.getElementById('stockTableBody');
+                const q = document.getElementById('stockSearch').value.toLowerCase().trim();
+                const filtered = state.products.filter(p => p.name.toLowerCase().includes(q));
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna bidhaa kwenye stock.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(p => {
+                    const alarms = getProductAlarms(p);
+                    const rowClass = alarms.length ? alarms[0].rowClass : '';
+                    const badgesHtml = alarms.length
+                        ? alarms.map(a => `<span class="badge ${a.badgeClass}" style="margin:2px;">${a.label}</span>`).join('')
+                        : `<span class="badge badge-green">SAWA</span>`;
+
+                    return `
+                        <tr class="${rowClass}">
+                            <td><strong>${p.name}</strong></td>
+                            <td><strong style="color:#1d4ed8;">${p.qty}</strong> <span style="font-size:11px; text-transform:uppercase; color:#475569;">${p.unit}</span></td>
+                            <td>TZS ${formatMoney(p.buyPrice)}</td>
+                            <td><strong>TZS ${formatMoney(p.sellPrice)}</strong></td>
+                            <td>${p.expireDate}</td>
+                            <td>${badgesHtml}</td>
+                            <td>
+                                <div style="display:flex; gap:6px;">
+                                    <button type="button" onclick="openEditModal('${p.id}')" class="btn btn-primary btn-sm">✏️ Edit</button>
+                                    <button type="button" onclick="deleteStock('${p.id}')" class="btn btn-danger btn-sm">🗑️ Futa</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            window.openEditModal = function (id) {
+                const prod = state.products.find(p => p.id === id);
+                if (!prod) return;
+                document.getElementById('editProdId').value = prod.id;
+                document.getElementById('editProdName').value = `${prod.name} (${prod.unit})`;
+                document.getElementById('editProdQty').value = prod.qty;
+                document.getElementById('editProdExpire').value = prod.expireDate;
+                document.getElementById('editModal').classList.remove('hidden');
+            };
+
+            window.closeEditModal = function () {
+                document.getElementById('editModal').classList.add('hidden');
+            };
+
+            document.getElementById('editStockForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const id = document.getElementById('editProdId').value;
+                const qty = parseFloat(document.getElementById('editProdQty').value);
+                const expire = document.getElementById('editProdExpire').value;
+                const idx = state.products.findIndex(p => p.id === id);
+                if (idx === -1 || isNaN(qty) || qty < 0 || !expire) return;
+
+                try {
+                    await apiPost('UPDATE_PRODUCT', { id, qty, expireDate: expire });
+                    state.products[idx].qty = qty;
+                    state.products[idx].expireDate = expire;
+                    closeEditModal();
+                    launchFireworks();
+                    notify('Stock na expire date zimesasishwa kwenye Neon!', '#059669');
+                    refreshUI();
+                } catch (err) {
+                    notify(`Hitilafu kusasisha stock: ${err.message}`, '#dc2626');
+                }
+            });
+
+            window.deleteStock = async function (id) {
+                try {
+                    await apiPost('DELETE_PRODUCT', { id });
+                    state.products = state.products.filter(p => p.id !== id);
+                    launchFireworks();
+                    notify('Bidhaa imefutwa kwenye Neon.', '#dc2626');
+                    refreshUI();
+                } catch (err) {
+                    notify(`Hitilafu kufuta bidhaa: ${err.message}`, '#dc2626');
+                }
+            };
+
+            // =====================================================
+            // 4. MAKE SALES -> NEON
+            // =====================================================
+            const saleSelect = document.getElementById('saleProductSelect');
+            const saleQty = document.getElementById('saleQtyInput');
+
+            function populateSaleSelect() {
+                const prev = saleSelect.value;
+                saleSelect.innerHTML = `<option value="">-- Chagua bidhaa ya kuuza --</option>` +
+                    state.products.map(p => `<option value="${p.id}" ${p.qty <= 0 ? 'disabled' : ''}>${p.name} (Stock: ${p.qty} ${p.unit} @ TZS ${formatMoney(p.sellPrice)})</option>`).join('');
+                if (prev && state.products.some(p => p.id === prev)) {
+                    saleSelect.value = prev;
+                }
+                calcLiveSale();
+            }
+
+            function calcLiveSale() {
+                const prod = state.products.find(p => p.id === saleSelect.value);
+                const q = parseFloat(saleQty.value) || 0;
+                const hint = document.getElementById('saleStockHint');
+                const tot = document.getElementById('liveTotalText');
+                const prof = document.getElementById('liveProfitText');
+
+                if (!prod) {
+                    hint.textContent = '';
+                    tot.textContent = 'TZS 0';
+                    prof.textContent = 'TZS 0';
+                    return;
+                }
+                hint.textContent = `Stock iliyopo: ${prod.qty} ${prod.unit} | Bei ya kuuzia: TZS ${formatMoney(prod.sellPrice)}`;
+                tot.textContent = `TZS ${formatMoney(q * prod.sellPrice)}`;
+                prof.textContent = `TZS ${formatMoney(q * (prod.sellPrice - prod.buyPrice))}`;
+            }
+
+            saleSelect.addEventListener('change', calcLiveSale);
+            saleQty.addEventListener('input', calcLiveSale);
+
+            document.getElementById('clearQtyBtn').addEventListener('click', () => {
+                saleQty.value = '';
+                calcLiveSale();
+                saleQty.focus();
+                notify('Kiasi cha kuuza kimefutwa.', '#475569');
+            });
+
+            document.getElementById('resetSaleBtn').addEventListener('click', () => {
+                document.getElementById('saleForm').reset();
+                calcLiveSale();
+                notify('Fomu ya mauzo imefutwa.', '#475569');
+            });
+
+            document.getElementById('saleForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const prodIdx = state.products.findIndex(p => p.id === saleSelect.value);
+                const q = parseFloat(saleQty.value);
+                const checkedPay = document.querySelector('input[name="payMethod"]:checked');
+                const method = checkedPay ? checkedPay.value : 'Cash';
+
+                if (prodIdx === -1) {
+                    notify('Chagua bidhaa kwanza!', '#dc2626');
+                    return;
+                }
+                const prod = state.products[prodIdx];
+                if (isNaN(q) || q <= 0 || q > prod.qty) {
+                    notify(`Kiasi si sahihi au stock haitoshi (zimebaki ${prod.qty} ${prod.unit}).`, '#dc2626');
+                    return;
+                }
+
+                const now = new Date();
+                const newSale = {
+                    id: 'sale-' + Date.now(),
+                    dateStr: dateOffsetStr(0),
+                    timeStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    productId: prod.id,
+                    productName: prod.name,
+                    qty: q,
+                    unit: prod.unit,
+                    paymentMethod: method,
+                    buyPrice: prod.buyPrice,
+                    sellPrice: prod.sellPrice,
+                    totalRevenue: q * prod.sellPrice,
+                    profit: q * (prod.sellPrice - prod.buyPrice)
+                };
+
+                try {
+                    await apiPost('ADD_SALE', newSale);
+                    state.products[prodIdx].qty = Number((prod.qty - q).toFixed(4));
+                    state.sales.unshift(newSale);
+                    e.target.reset();
+                    calcLiveSale();
+                    launchFireworks();
+                    notify(`Mauzo ya ${prod.name} (${q} ${prod.unit}) yamehifadhiwa Neon!`, '#059669');
+                    refreshUI();
+                } catch (err) {
+                    notify(`Hitilafu kuhifadhi mauzo: ${err.message}`, '#dc2626');
+                }
+            });
+
+            // =====================================================
+            // 5. SALES HISTORY -> NEON
+            // =====================================================
+            function renderHistoryTable() {
+                const tbody = document.getElementById('historyTableBody');
+                if (state.sales.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna historia ya mauzo bado.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = state.sales.map(s => `
+                    <tr>
+                        <td>${s.dateStr} <small style="color:#64748b;">${s.timeStr}</small></td>
+                        <td><strong>${s.productName}</strong></td>
+                        <td><strong>${s.qty} ${s.unit}</strong></td>
+                        <td><span class="badge badge-blue">${s.paymentMethod}</span></td>
+                        <td>TZS ${formatMoney(s.buyPrice)}</td>
+                        <td>TZS ${formatMoney(s.sellPrice)}</td>
+                        <td><strong style="color:#059669;">TZS ${formatMoney(s.totalRevenue)}</strong></td>
+                        <td><button type="button" onclick="deleteSale('${s.id}')" class="btn btn-danger btn-sm">🗑️ Futa</button></td>
+                    </tr>
+                `).join('');
+            }
+
+            window.deleteSale = async function (id) {
+                try {
+                    await apiPost('DELETE_SALE', { id });
+                    state.sales = state.sales.filter(s => s.id !== id);
+                    launchFireworks();
+                    notify('Rekodi ya mauzo imefutwa Neon.', '#dc2626');
+                    refreshUI();
+                } catch (err) {
+                    notify(`Hitilafu kufuta mauzo: ${err.message}`, '#dc2626');
+                }
+            };
+
+            window.deleteAllHistory = async function () {
+                if (!state.sales.length) return;
+                try {
+                    await apiPost('DELETE_ALL_SALES', {});
+                    state.sales = [];
+                    launchFireworks();
+                    notify('Historia yote ya mauzo imefutwa Neon.', '#dc2626');
+                    refreshUI();
+                } catch (err) {
+                    notify(`Hitilafu kufuta historia: ${err.message}`, '#dc2626');
+                }
+            };
+
+            // =====================================================
+            // 6. PROFIT (DAILY, DATE RANGE & ALL-TIME)
+            // =====================================================
+            const profitFromDate = document.getElementById('profitFromDate');
+            const profitToDate = document.getElementById('profitToDate');
+            profitFromDate.value = dateOffsetStr(0);
+            profitToDate.value = dateOffsetStr(0);
+
+            function getFilteredProfitSales() {
+                const fromVal = profitFromDate.value;
+                const toVal = profitToDate.value;
+
+                return state.sales.filter(s => {
+                    if (fromVal && toVal) {
+                        const start = fromVal <= toVal ? fromVal : toVal;
+                        const end = fromVal <= toVal ? toVal : fromVal;
+                        return s.dateStr >= start && s.dateStr <= end;
+                    }
+                    if (fromVal) return s.dateStr >= fromVal;
+                    if (toVal) return s.dateStr <= toVal;
+                    return true;
+                });
+            }
+
+            document.getElementById('searchProfitBtn').addEventListener('click', function () {
+                launchFireworks();
+                renderProfitSection();
+                const fromVal = profitFromDate.value;
+                const toVal = profitToDate.value;
+                if (fromVal && toVal) {
+                    notify(`Faida imechujwa kuanzia ${fromVal} hadi ${toVal}!`, '#059669');
+                } else {
+                    notify('Matokeo ya faida yameonyeshwa!', '#059669');
+                }
+            });
+
+            document.getElementById('resetProfitSearchBtn').addEventListener('click', function () {
+                const todayStr = dateOffsetStr(0);
+                profitFromDate.value = todayStr;
+                profitToDate.value = todayStr;
+                launchFireworks();
+                renderProfitSection();
+                notify('Inaonyesha faida ya siku ya leo!', '#1d4ed8');
+            });
+
+            window.deleteFilteredProfitSales = async function () {
+                const matching = getFilteredProfitSales();
+                if (!matching.length) {
+                    notify('Hakuna rekodi za kufuta katika tarehe hizi.', '#dc2626');
+                    return;
+                }
+                const matchingIds = matching.map(s => s.id);
+                const idSet = new Set(matchingIds);
+
+                try {
+                    await apiPost('DELETE_SALES_BATCH', { ids: matchingIds });
+                    state.sales = state.sales.filter(s => !idSet.has(s.id));
+                    launchFireworks();
+                    notify(`Rekodi ${matching.length} za faida zimefutwa Neon!`, '#dc2626');
+                    refreshUI();
+                } catch (err) {
+                    notify(`Hitilafu kufuta rekodi: ${err.message}`, '#dc2626');
+                }
+            };
+
+            function renderProfitSection() {
+                const list = getFilteredProfitSales();
+                const fromVal = profitFromDate.value;
+                const toVal = profitToDate.value;
+                const statusEl = document.getElementById('profitRangeStatus');
+
+                if (fromVal && toVal && fromVal === toVal) {
+                    statusEl.textContent = `📅 Tarehe iliyochaguliwa: ${fromVal} (Rekodi ${list.length})`;
+                } else if (fromVal && toVal) {
+                    statusEl.textContent = `📅 Kipindi kilichotafutwa: Kuanzia ${fromVal} hadi ${toVal} (Rekodi ${list.length})`;
+                } else if (fromVal) {
+                    statusEl.textContent = `📅 Kuanzia tarehe ${fromVal} (Rekodi ${list.length})`;
+                } else if (toVal) {
+                    statusEl.textContent = `📅 Hadi tarehe ${toVal} (Rekodi ${list.length})`;
+                } else {
+                    statusEl.textContent = `📊 Mauzo yote yaliyorekodiwa (Rekodi ${list.length})`;
+                }
+
+                const soldQty = list.reduce((sum, s) => sum + Number(s.qty), 0);
+                const rev = list.reduce((sum, s) => sum + Number(s.totalRevenue), 0);
+                const prof = list.reduce((sum, s) => sum + Number(s.profit), 0);
+
+                document.getElementById('daySoldQty').textContent = soldQty;
+                document.getElementById('dayTotalRev').textContent = formatMoney(rev);
+                document.getElementById('dayNetProfit').textContent = formatMoney(prof);
+
+                const allTimeProfit = state.sales.reduce((sum, s) => sum + Number(s.profit), 0);
+                const allTimeQty = state.sales.reduce((sum, s) => sum + Number(s.qty), 0);
+                document.getElementById('allTimeTotalProfit').textContent = 'TZS ' + formatMoney(allTimeProfit);
+                document.getElementById('allTimeSoldSummary').textContent = `Jumla ya stock zote zilizouzwa: ${allTimeQty}`;
+
+                const tbody = document.getElementById('profitTableBody');
+                if (list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna mauzo yaliyopatikana kwa tarehe hizi.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = list.map(s => `
+                    <tr>
+                        <td><strong>${s.dateStr}</strong> <small style="color:#64748b;">${s.timeStr}</small></td>
+                        <td><strong>${s.productName}</strong></td>
+                        <td><strong>${s.qty} ${s.unit}</strong></td>
+                        <td><span class="badge badge-blue">${s.paymentMethod}</span></td>
+                        <td>TZS ${formatMoney(s.totalRevenue)}</td>
+                        <td><strong style="color:#059669;">+ TZS ${formatMoney(s.profit)}</strong></td>
+                        <td><button type="button" onclick="deleteSale('${s.id}')" class="btn btn-danger btn-sm">🗑️ Futa</button></td>
+                    </tr>
+                `).join('');
+            }
+
+            // =====================================================
+            // 8. BACKGROUND CUSTOMIZATION
+            // =====================================================
+            function applyStoredBg() {
+                const bg = SafeStore.get(KEYS.BG, null);
+                if (!bg) return;
+                if (bg.type === 'color') {
+                    document.body.style.backgroundImage = 'none';
+                    document.body.style.backgroundColor = bg.val;
+                } else if (bg.type === 'gradient') {
+                    document.body.style.backgroundImage = bg.val;
+                } else if (bg.type === 'image') {
+                    document.body.style.backgroundImage = `url('${bg.val}')`;
+                }
+            }
+
+            window.setSolidBg = function () {
+                const c = document.getElementById('bgColorInput').value;
+                document.body.style.backgroundImage = 'none';
+                document.body.style.backgroundColor = c;
+                SafeStore.set(KEYS.BG, { type: 'color', val: c });
+                launchFireworks();
+                notify('Rangi ya background imebadilishwa!', '#059669');
+            };
+
+            window.setGradientBg = function (grad) {
+                document.body.style.backgroundImage = grad;
+                SafeStore.set(KEYS.BG, { type: 'gradient', val: grad });
+                launchFireworks();
+                notify('Background imebadilishwa!', '#059669');
+            };
+
+            document.getElementById('bgFileInput').addEventListener('change', function (e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (evt) {
+                    document.body.style.backgroundImage = `url('${evt.target.result}')`;
+                    SafeStore.set(KEYS.BG, { type: 'image', val: evt.target.result });
+                    launchFireworks();
+                    notify('Picha ya background imewekwa!', '#059669');
+                };
+                reader.readAsDataURL(file);
+            });
+
+            window.setUrlBg = function () {
+                const url = document.getElementById('bgUrlInput').value.trim();
+                if (!url) {
+                    notify('Weka link ya picha kwanza.', '#dc2626');
+                    return;
+                }
+                document.body.style.backgroundImage = `url('${url}')`;
+                SafeStore.set(KEYS.BG, { type: 'image', val: url });
+                launchFireworks();
+                notify('Picha ya URL imewekwa kwenye background!', '#059669');
+            };
+
+            window.resetBg = function () {
+                SafeStore.remove(KEYS.BG);
+                document.body.style.backgroundColor = '';
+                document.body.style.backgroundImage = 'linear-gradient(135deg, #e2e8f0 0%, #dbeafe 50%, #e0e7ff 100%)';
+                launchFireworks();
+                notify('Background imerudishwa kama awali.', '#1d4ed8');
+            };
+
+            // =====================================================
+            // GLOBAL UI REFRESH
+            // =====================================================
+            function refreshUI() {
+                const today = dateOffsetStr(0);
+                const todaySales = state.sales.filter(s => s.dateStr === today);
+                const rev = todaySales.reduce((sum, s) => sum + Number(s.totalRevenue), 0);
+                const prof = todaySales.reduce((sum, s) => sum + Number(s.profit), 0);
+                const alarms = collectAllAlarms();
+
+                document.getElementById('kpiProducts').textContent = state.products.length;
+                document.getElementById('kpiTodaySales').textContent = formatMoney(rev);
+                document.getElementById('kpiTodayProfit').textContent = formatMoney(prof);
+                document.getElementById('kpiAlarms').textContent = alarms.length;
+
+                const bellBadge = document.getElementById('bellBadge');
+                const drawerAlarmBadge = document.getElementById('drawerAlarmBadge');
+                const drawerStockBadge = document.getElementById('drawerStockBadge');
+
+                if (alarms.length > 0) {
+                    bellBadge.textContent = alarms.length;
+                    bellBadge.classList.remove('hidden');
+                    drawerAlarmBadge.textContent = alarms.length;
+                    drawerAlarmBadge.classList.remove('hidden');
+                    drawerStockBadge.textContent = alarms.length;
+                    drawerStockBadge.classList.remove('hidden');
+                } else {
+                    bellBadge.classList.add('hidden');
+                    drawerAlarmBadge.classList.add('hidden');
+                    drawerStockBadge.classList.add('hidden');
+                }
+
+                const alarmHtml = alarms.length === 0
+                    ? `<div style="padding:14px; border-radius:12px; background:#ecfdf5; color:#065f46; font-weight:700; text-align:center;">✅ Hakuna tahadhari yoyote! Bidhaa zote ziko salama.</div>`
+                    : alarms.map(a => `
+                        <div style="padding:12px 14px; border-radius:14px; border:1px solid #cbd5e1; background:#fff; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <div>
+                                <strong style="font-size:14px; color:#0f172a;">${a.product.name}</strong>
+                                <div style="font-size:12px; color:#475569;">${a.detail}</div>
+                            </div>
+                            <span class="badge ${a.badgeClass}">${a.label}</span>
+                        </div>
+                    `).join('');
+
+                document.getElementById('dashAlarmContainer').innerHTML = alarmHtml;
+                document.getElementById('fullAlarmList').innerHTML = alarmHtml;
+                document.getElementById('notifModalList').innerHTML = alarmHtml;
+
+                renderStockTable();
+                populateSaleSelect();
+                renderHistoryTable();
+                renderProfitSection();
+            }
+
+            renderLogos();
+            applyStoredBg();
+            syncAuthUI();
+            refreshUI();
+            syncFromNeon(false);
+            setTimeout(launchFireworks, 300);
+        })();
+    </script>
