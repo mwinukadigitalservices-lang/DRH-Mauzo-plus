@@ -3,20 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DRH Mauzo plus</title>
+    <title>DRH Mauzo plus - Enjoy your gift our customer</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        :root {
+            --primary: #1d4ed8;
+            --primary-dark: #1e3a8a;
+            --accent: #f59e0b;
+            --success: #059669;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --purple: #7c3aed;
+            --surface: rgba(255, 255, 255, 0.95);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border-color: rgba(148, 163, 184, 0.35);
+            --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 22px 40px -12px rgba(15, 23, 42, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
             min-height: 100vh;
-            background-color: #e2e8f0;
-            background-image: linear-gradient(135deg, #e2e8f0 0%, #dbeafe 50%, #e0e7ff 100%);
+            background: linear-gradient(135deg, #e2e8f0 0%, #dbeafe 50%, #e0e7ff 100%);
             background-size: cover;
             background-position: center;
             background-attachment: fixed;
-            color: #0f172a;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            transition: background 0.3s ease;
         }
-        .hidden { display: none !important; }
 
+        /* Fullscreen Fireworks Canvas */
         #fireworksCanvas {
             position: fixed;
             inset: 0;
@@ -26,419 +55,780 @@
             z-index: 9999;
         }
 
-        #toastBox {
-            position: fixed;
-            top: 16px;
-            right: 16px;
-            z-index: 9998;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            max-width: 90vw;
+        .hidden { display: none !important; }
+
+        .card {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            box-shadow: var(--shadow-md);
+            padding: 20px;
         }
-        .toast {
-            color: #fff;
-            padding: 11px 16px;
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 18px;
             border-radius: 12px;
-            font-weight: 700;
-            font-size: 13px;
-            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+            border: none;
+            font-weight: 800;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.2s ease;
+            text-decoration: none;
+            touch-action: manipulation;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+        .btn-primary:hover { background: linear-gradient(135deg, #1d4ed8, #1e40af); }
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3); }
+        .btn-success:hover { background: linear-gradient(135deg, #059669, #047857); }
+        .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+        .btn-danger:hover { background: #dc2626; color: #fff; }
+        .btn-warning { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .btn-warning:hover { background: #f59e0b; color: #fff; }
+        .btn-neutral { background: #e2e8f0; color: #1e293b; }
+        .btn-neutral:hover { background: #cbd5e1; }
+        .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+
+        /* Forms */
+        .form-group { margin-bottom: 14px; }
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+        }
+
+        /* Grids */
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+        @media (max-width: 960px) {
+            .grid-4 { grid-template-columns: repeat(2, 1fr); }
+            .grid-3 { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .grid-2, .grid-4 { grid-template-columns: 1fr; }
         }
 
         /* LOGIN SCREEN */
-        .login-wrap {
-            min-height: 100vh;
+        #loginScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 16px;
+            overflow-y: auto;
         }
         .login-card {
+            background: #ffffff;
+            border-radius: 26px;
+            max-width: 450px;
             width: 100%;
-            max-width: 420px;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid #cbd5e1;
-            border-radius: 22px;
-            padding: 24px;
-            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
+            padding: 28px 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+            text-align: center;
+            border: 2px solid #1e293b;
+            margin: auto;
         }
-        .drh-logo-target {
-            width: 100%;
-            max-width: 280px;
-            margin: 0 auto 14px;
-            border-radius: 14px;
+        .drh-logo-box {
+            width: 248px;
+            height: 130px;
+            margin: 0 auto 10px;
+            border-radius: 16px;
             overflow: hidden;
             background: #050505;
+            border: 2px solid #1e293b;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        .drh-logo-target img, .dev-logo-target img {
+        .drh-logo-box img {
             width: 100%;
-            height: auto;
-            display: block;
+            height: 100%;
+            object-fit: contain;
         }
-        .dev-logo-target {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            overflow: hidden;
-            flex-shrink: 0;
-            border: 1px solid #cbd5e1;
+        .tagline-pill {
+            display: inline-block;
+            background: #fef3c7;
+            color: #b45309;
+            font-weight: 800;
+            font-style: italic;
+            font-size: 13px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            border: 1px solid #fde68a;
+            margin-top: 6px;
         }
 
-        /* HEADER & DRAWER */
-        .topbar {
+        /* TOP HEADER & 3-DASH HAMBURGER */
+        header.topbar {
             position: sticky;
             top: 0;
-            z-index: 40;
-            background: rgba(15, 23, 42, 0.94);
-            color: #fff;
-            padding: 12px 16px;
+            z-index: 120;
+            background: rgba(15, 23, 42, 0.97);
+            backdrop-filter: blur(10px);
+            color: #ffffff;
+            padding: 10px 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+        }
+        .topbar-inner {
+            max-width: 1220px;
+            margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.2);
         }
-        .topbar-left { display: flex; align-items: center; gap: 10px; }
-        .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .icon-btn {
-            background: rgba(255, 255, 255, 0.12);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 10px;
-            padding: 8px 11px;
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-            position: relative;
-        }
-        .icon-btn:hover { background: rgba(255, 255, 255, 0.2); }
-        .bell-badge {
-            position: absolute;
-            top: -6px;
-            right: -6px;
-            background: #ef4444;
-            color: #fff;
-            font-size: 10px;
-            font-weight: 800;
-            padding: 2px 6px;
-            border-radius: 999px;
-        }
-
-        .drawer-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.55);
-            z-index: 60;
-        }
-        .drawer {
-            position: fixed;
-            top: 0;
-            left: -300px;
-            width: 285px;
-            max-width: 85vw;
-            height: 100vh;
-            background: #0f172a;
-            color: #fff;
-            z-index: 70;
-            padding: 18px 14px;
+        .hamburger-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            overflow-y: auto;
-            transition: left 0.25s ease;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+            touch-action: manipulation;
         }
-        .drawer.open { left: 0; }
+        .hamburger-btn span {
+            display: block;
+            width: 22px;
+            height: 3px;
+            background: #ffffff;
+            border-radius: 99px;
+        }
+        .header-logo-mini {
+            width: 98px;
+            height: 48px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #050505;
+            border: 1px solid #334155;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .header-logo-mini img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .bell-btn {
+            position: relative;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #fbbf24;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        .bell-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #dc2626;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #0f172a;
+        }
+        .user-chip {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 7px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #f8fafc;
+            max-width: 145px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* SLIDE-OUT SIDEBAR DRAWER */
+        #drawerOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.65);
+            backdrop-filter: blur(3px);
+            z-index: 290;
+        }
+        #navDrawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 300px;
+            max-width: 86vw;
+            background: #0f172a;
+            color: #f8fafc;
+            z-index: 300;
+            transform: translateX(-100%);
+            transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.55);
+        }
+        #navDrawer.open { transform: translateX(0); }
+        .drawer-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
         .nav-link {
             width: 100%;
             text-align: left;
-            background: transparent;
-            color: #e2e8f0;
-            border: none;
+            padding: 12px 14px;
             border-radius: 12px;
-            padding: 11px 13px;
-            font-weight: 700;
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
             font-size: 14px;
+            font-weight: 700;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            transition: background 0.15s, color 0.15s;
+            touch-action: manipulation;
         }
-        .nav-link:hover { background: rgba(255, 255, 255, 0.1); }
-        .nav-link.active { background: #2563eb; color: #fff; }
+        .nav-link:hover { background: #1e293b; color: #fff; }
+        .nav-link.active {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
 
-        /* MAIN CONTAINER & CARDS */
-        .main-container {
-            max-width: 1140px;
-            margin: 0 auto;
-            padding: 18px 14px 44px;
-        }
-        .card {
-            background: rgba(255, 255, 255, 0.94);
-            backdrop-filter: blur(8px);
-            border: 1px solid #cbd5e1;
-            border-radius: 18px;
-            padding: 18px;
-            margin-bottom: 16px;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
-        }
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-        .kpi-box {
-            background: rgba(255, 255, 255, 0.96);
-            border: 1px solid #cbd5e1;
-            border-radius: 16px;
-            padding: 15px;
-        }
-        .kpi-title { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; }
-        .kpi-val { font-size: 22px; font-weight: 900; color: #0f172a; }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 12px;
-        }
-        .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
-        .field label { font-size: 13px; font-weight: 700; color: #1e293b; }
-        .field input, .field select {
+        /* MAIN CONTAINER */
+        main.container {
+            flex: 1;
+            max-width: 1220px;
             width: 100%;
-            padding: 10px 12px;
-            border: 1px solid #94a3b8;
-            border-radius: 11px;
-            font-size: 14px;
-            background: #fff;
-            color: #0f172a;
+            margin: 0 auto;
+            padding: 18px 16px 32px;
+        }
+        .section-view {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
         }
 
-        .btn {
-            border: none;
-            border-radius: 11px;
-            padding: 10px 15px;
+        /* DEVELOPER BANNER & FOOTER */
+        .dev-credit-bar {
+            background: rgba(15, 23, 42, 0.94);
+            color: #f8fafc;
+            border: 1px solid rgba(245, 158, 11, 0.5);
+            border-radius: 16px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            text-align: center;
+            font-size: 12px;
             font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+        }
+        .dev-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid #f59e0b;
+            background: #020617;
+            flex-shrink: 0;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
         }
-        .btn-primary { background: #2563eb; color: #fff; }
-        .btn-success { background: #059669; color: #fff; }
-        .btn-danger { background: #dc2626; color: #fff; }
-        .btn-secondary { background: #475569; color: #fff; }
-        .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+        .dev-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
 
-        .table-wrap { width: 100%; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
-        th { background: #f1f5f9; font-weight: 800; color: #1e293b; }
+        /* TABLES */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 680px;
+        }
+        th {
+            background: #0f172a;
+            color: #ffffff;
+            text-align: left;
+            padding: 12px 14px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        /* ALARM COLOR CODING: RED = EXPIRED, YELLOW = EXPIRING SOON, PURPLE = LOW STOCK */
+        .row-expired { background-color: #fee2e2 !important; }
+        .row-expiring { background-color: #fef9c3 !important; }
+        .row-lowstock { background-color: #f3e8ff !important; }
 
         .badge {
             display: inline-block;
-            padding: 3px 8px;
+            padding: 4px 10px;
             border-radius: 999px;
             font-size: 11px;
             font-weight: 800;
+            letter-spacing: 0.3px;
         }
+        .badge-red { background: #dc2626; color: #ffffff; animation: pulseBadge 1.8s infinite; }
+        .badge-yellow { background: #facc15; color: #422006; animation: pulseBadge 1.8s infinite; }
+        .badge-purple { background: #7e22ce; color: #ffffff; animation: pulseBadge 1.8s infinite; }
         .badge-green { background: #dcfce7; color: #166534; }
         .badge-blue { background: #dbeafe; color: #1e40af; }
-        .badge-red { background: #fee2e2; color: #991b1b; }
-        .badge-yellow { background: #fef3c7; color: #92400e; }
-        .badge-purple { background: #f3e8ff; color: #6b21a8; }
 
-        .row-expired { background: #fef2f2; }
-        .row-expiring { background: #fffbeb; }
-        .row-lowstock { background: #faf5ff; }
+        @keyframes pulseBadge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
 
+        /* PAYMENT RADIO OPTIONS */
+        .pay-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .pay-option input { display: none; }
+        .pay-option label {
+            display: block;
+            text-align: center;
+            padding: 12px 8px;
+            border-radius: 14px;
+            border: 2px solid #cbd5e1;
+            background: #fff;
+            font-weight: 800;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+            touch-action: manipulation;
+        }
+        .pay-option input:checked + label {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        /* MODALS & TOASTS */
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.6);
-            z-index: 90;
+            background: rgba(2, 6, 23, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 400;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 16px;
         }
-        .modal-card {
+        .modal-box {
+            background: #ffffff;
+            border-radius: 22px;
+            max-width: 480px;
             width: 100%;
-            max-width: 460px;
-            background: #fff;
-            border-radius: 18px;
-            padding: 18px;
-            max-height: 85vh;
+            padding: 22px;
+            box-shadow: var(--shadow-lg);
+            max-height: 86vh;
             overflow-y: auto;
+        }
+        #toastBox {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 600;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 340px;
+        }
+        .toast {
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            animation: slideInToast 0.25s ease;
+        }
+        @keyframes slideInToast {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
 <body>
+
+    <!-- Fullscreen Fireworks Animation Canvas -->
     <canvas id="fireworksCanvas"></canvas>
+
+    <!-- Toast Notifications -->
     <div id="toastBox"></div>
 
-    <!-- LOGIN SCREEN -->
-    <section id="loginScreen" class="login-wrap">
+    <!-- ========================================================= -->
+    <!-- LOGIN SCREEN WITH DRH LOGO                                -->
+    <!-- ========================================================= -->
+    <div id="loginScreen">
         <div class="login-card">
-            <div class="drh-logo-target"></div>
-            <h2 style="text-align:center; margin-bottom:4px; font-size:21px;">DRH Mauzo plus</h2>
-            <p style="text-align:center; color:#475569; font-size:13px; margin-bottom:16px;">Ingia kwenye mfumo wa mauzo na stock</p>
+            <div class="drh-logo-box drh-logo-target"></div>
+            <label style="display:inline-block; font-size:11px; font-weight:800; color:#2563eb; cursor:pointer; margin-bottom:10px;">
+                📷 Pakia Picha ya Logo ya DRH (Hiari)
+                <input type="file" id="loginLogoInput" accept="image/*" class="hidden">
+            </label>
 
-            <form id="loginForm">
-                <div class="field">
-                    <label for="loginUserInput">Jina la Mtumiaji</label>
-                    <input type="text" id="loginUserInput" placeholder="Mfano: Andrew" required>
+            <h1 style="font-size:26px; font-weight:900; color:#0f172a; letter-spacing:-0.5px;">DRH Mauzo plus</h1>
+            <div class="tagline-pill">"Enjoy your gift our customer"</div>
+            <p style="font-size:13px; color:#64748b; margin:14px 0 18px;">
+                Andika jina lako hapa chini ili kuingia kwenye mfumo
+            </p>
+
+            <form id="loginForm" style="text-align:left;">
+                <div class="form-group">
+                    <label class="form-label" for="loginUserInput">Jina la Mtumiaji (User Name) *</label>
+                    <input type="text" id="loginUserInput" class="form-control" placeholder="Mfano: Andrew J Mwinuka" required>
                 </div>
-                <button type="submit" class="btn btn-primary" style="width:100%; padding:12px;">🚀 Ingia Kwenye Mfumo</button>
+                <div class="form-group">
+                    <label class="form-label" for="loginPassInput">Nywila / PIN (Hiari)</label>
+                    <input type="password" id="loginPassInput" class="form-control" placeholder="****">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; font-size:15px;">
+                    🚀 Ingia Kwenye Mfumo
+                </button>
             </form>
 
-            <div class="field" style="margin-top:14px; margin-bottom:0;">
-                <label for="loginLogoInput">Badili Logo ya DRH (Hiari)</label>
-                <input type="file" id="loginLogoInput" accept="image/*">
+            <div style="margin-top:20px; padding-top:14px; border-top:1px solid #e2e8f0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:11px; font-weight:700; color:#334155;">
+                <span class="dev-avatar dev-logo-target"></span>
+                <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
             </div>
         </div>
-    </section>
+    </div>
 
-    <!-- MAIN APP SHELL -->
-    <div id="appShell" class="hidden">
+    <!-- ========================================================= -->
+    <!-- MAIN APPLICATION SHELL                                    -->
+    <!-- ========================================================= -->
+    <div id="appShell" class="hidden" style="display:flex; flex-direction:column; min-height:100vh;">
+
+        <!-- Top Header with 3-Dash Menu Button -->
         <header class="topbar">
-            <div class="topbar-left">
-                <button type="button" id="openMenuBtn" class="icon-btn">☰ Menyu</button>
-                <span style="font-weight:800; font-size:15px;">DRH Mauzo plus</span>
-            </div>
-            <div class="topbar-right">
-                <span id="headerUserName" style="font-size:12px; font-weight:700; color:#cbd5e1;"></span>
-                <button type="button" id="notifBellBtn" class="icon-btn">
-                    🔔
-                    <span id="bellBadge" class="bell-badge hidden">0</span>
-                </button>
-                <button type="button" id="logoutBtn" class="icon-btn" style="background:#dc2626; border-color:#dc2626;">Toka</button>
+            <div class="topbar-inner">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <button type="button" id="openMenuBtn" class="hamburger-btn" aria-label="Fungua Menu" title="Fungua Vipengele Vyote">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                    <div class="header-logo-mini drh-logo-target"></div>
+                    <div style="min-width:0;">
+                        <div style="font-size:16px; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            DRH Mauzo plus
+                        </div>
+                        <div style="font-size:11px; font-weight:700; color:#fbbf24; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            "Enjoy your gift our customer"
+                        </div>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <button type="button" id="notifBellBtn" class="bell-btn" title="Alarm za Bidhaa">
+                        🔔
+                        <span id="bellBadge" class="bell-badge hidden">0</span>
+                    </button>
+
+                    <div class="user-chip" id="headerUserName">👤 User</div>
+
+                    <button type="button" id="logoutBtn" class="btn btn-danger btn-sm" title="Toka Kwenye Mfumo">
+                        🚪 Log Out
+                    </button>
+                </div>
             </div>
         </header>
 
-        <div id="drawerOverlay" class="drawer-overlay hidden"></div>
-        <aside id="navDrawer" class="drawer">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <!-- Slide-Out Three-Dash Navigation Drawer -->
+        <div id="drawerOverlay" class="hidden"></div>
+        <aside id="navDrawer" aria-label="Menyu Kuu ya Mfumo">
+            <div style="padding:16px; border-bottom:1px solid #1e293b; display:flex; align-items:center; justify-content:space-between; gap:10px;">
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <div class="dev-logo-target"></div>
+                    <div style="width:76px; height:40px; border-radius:8px; overflow:hidden; background:#050505; display:flex; align-items:center; justify-content:center;" class="drh-logo-target"></div>
                     <div>
-                        <div id="drawerUserName" style="font-weight:800; font-size:14px;">Mtumiaji</div>
-                        <div style="font-size:11px; color:#94a3b8;">DRH Mauzo plus</div>
+                        <div style="font-weight:900; font-size:14px;">DRH Mauzo plus</div>
+                        <div style="font-size:10px; color:#fbbf24; font-style:italic;">Enjoy your gift our customer</div>
                     </div>
                 </div>
-                <button type="button" id="closeMenuBtn" class="icon-btn">✕</button>
+                <button type="button" id="closeMenuBtn" class="btn btn-neutral btn-sm" style="padding:6px 10px;">✕</button>
             </div>
 
-            <button type="button" class="nav-link active" data-page="dashboard"><span>📊 Dashboard</span></button>
-            <button type="button" class="nav-link" data-page="register"><span>➕ Sajili Bidhaa</span></button>
-            <button type="button" class="nav-link" data-page="stock">
-                <span>📦 Stock</span>
-                <span id="drawerStockBadge" class="badge badge-red hidden">0</span>
-            </button>
-            <button type="button" class="nav-link" data-page="sales"><span>🛒 Fanya Mauzo</span></button>
-            <button type="button" class="nav-link" data-page="history"><span>📜 Historia ya Mauzo</span></button>
-            <button type="button" class="nav-link" data-page="profit"><span>💰 Faida & Ripoti</span></button>
-            <button type="button" class="nav-link" data-page="alarms">
-                <span>⚠️ Tahadhari</span>
-                <span id="drawerAlarmBadge" class="badge badge-red hidden">0</span>
-            </button>
-            <button type="button" class="nav-link" data-page="settings"><span>⚙️ Mipangilio & Muonekano</span></button>
+            <div style="padding:12px 16px; background:#1e293b; font-size:12px;">
+                <span style="color:#94a3b8;">Mtumiaji Aliyeingia:</span><br>
+                <strong id="drawerUserName" style="color:#ffffff; font-size:14px;"></strong>
+            </div>
+
+            <nav class="drawer-nav" id="drawerNavLinks">
+                <button type="button" class="nav-link active" data-page="dashboard"><span>📊 1. Dashboard</span></button>
+                <button type="button" class="nav-link" data-page="register"><span>📦 2. Sajili Bidhaa</span></button>
+                <button type="button" class="nav-link" data-page="stock"><span>🏪 3. Stock Iliyopo</span> <span id="drawerStockBadge" class="badge badge-red hidden">0</span></button>
+                <button type="button" class="nav-link" data-page="sales"><span>🛒 4. Fanyia Mauzo</span></button>
+                <button type="button" class="nav-link" data-page="history"><span>📜 5. Sales History</span></button>
+                <button type="button" class="nav-link" data-page="profit"><span>💰 6. Faida ya Siku</span></button>
+                <button type="button" class="nav-link" data-page="alarms"><span>🚨 7. Alarm za Bidhaa</span> <span id="drawerAlarmBadge" class="badge badge-red hidden">0</span></button>
+                <button type="button" class="nav-link" data-page="background"><span>🎨 8. Edit Background</span></button>
+                <button type="button" class="nav-link" data-page="contact"><span>📞 9. Mawasiliano ya Agent</span></button>
+            </nav>
+
+            <div style="padding:12px; border-top:1px solid #1e293b; text-align:center;">
+                <button type="button" onclick="launchFireworks()" class="btn btn-warning btn-sm" style="width:100%; margin-bottom:10px;">
+                    🎆 Piga Baruti za Fataki
+                </button>
+                <div style="font-size:10px; color:#94a3b8; line-height:1.4;">
+                    Developed by:Andrew J Mwinuka<br>@mwinukaandrea905@gmail.com, 0745549653
+                </div>
+            </div>
         </aside>
 
-        <main class="main-container">
-            <!-- DASHBOARD -->
+        <!-- MAIN CONTENT SECTIONS -->
+        <main class="container">
+
+            <!-- ===================================================== -->
+            <!-- 1. DASHBOARD                                          -->
+            <!-- ===================================================== -->
             <section id="page-dashboard" class="section-view">
-                <div class="card">
-                    <h2 style="font-size:19px; margin-bottom:4px;">Karibu, <span id="dashWelcomeUser">Mtumiaji</span>!</h2>
-                    <p style="color:#475569; font-size:13px;">Muhtasari wa bidhaa, mauzo ya leo, faida, na tahadhari za stock.</p>
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
                 </div>
 
-                <div class="kpi-grid">
-                    <div class="kpi-box">
-                        <div class="kpi-title">Aina za Bidhaa</div>
-                        <div id="kpiProducts" class="kpi-val">0</div>
-                    </div>
-                    <div class="kpi-box">
-                        <div class="kpi-title">Mauzo ya Leo (TZS)</div>
-                        <div id="kpiTodaySales" class="kpi-val" style="color:#1d4ed8;">0</div>
-                    </div>
-                    <div class="kpi-box">
-                        <div class="kpi-title">Faida ya Leo (TZS)</div>
-                        <div id="kpiTodayProfit" class="kpi-val" style="color:#059669;">0</div>
-                    </div>
-                    <div class="kpi-box">
-                        <div class="kpi-title">Tahadhari za Stock / Expire</div>
-                        <div id="kpiAlarms" class="kpi-val" style="color:#dc2626;">0</div>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <h3 style="font-size:16px; margin-bottom:10px;">⚠️ Tahadhari za Haraka</h3>
-                    <div id="dashAlarmContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
-                </div>
-            </section>
-
-            <!-- REGISTER PRODUCT -->
-            <section id="page-register" class="section-view hidden">
-                <div class="card">
-                    <h2 style="font-size:18px; margin-bottom:12px;">➕ Sajili Bidhaa Mpya</h2>
-                    <form id="registerForm">
-                        <div class="form-grid">
-                            <div class="field">
-                                <label for="regName">Jina la Bidhaa</label>
-                                <input type="text" id="regName" placeholder="Mfano: Cement / Mchele" required>
-                            </div>
-                            <div class="field">
-                                <label for="regQty">Idadi / Kiasi</label>
-                                <input type="number" step="any" id="regQty" placeholder="Mfano: 50" required>
-                            </div>
-                            <div class="field">
-                                <label for="regUnit">Kipimo</label>
-                                <select id="regUnit">
-                                    <option value="pcs">pcs</option>
-                                    <option value="bags">bags</option>
-                                    <option value="kg">kg</option>
-                                    <option value="litres">litres</option>
-                                    <option value="boxes">boxes</option>
-                                </select>
-                            </div>
-                            <div class="field">
-                                <label for="regBuyPrice">Bei ya Kununulia (TZS)</label>
-                                <input type="number" step="any" id="regBuyPrice" placeholder="0" required>
-                            </div>
-                            <div class="field">
-                                <label for="regSellPrice">Bei ya Kuuzia (TZS)</label>
-                                <input type="number" step="any" id="regSellPrice" placeholder="0" required>
-                            </div>
-                            <div class="field">
-                                <label for="regExpire">Tarehe ya Ku-expire</label>
-                                <input type="date" id="regExpire" required>
+                <div class="card" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color:#ffffff; border:none;">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
+                        <div style="display:flex; align-items:center; gap:14px;">
+                            <div style="width:104px; height:54px; border-radius:12px; overflow:hidden; background:#050505; border:2px solid rgba(255,255,255,0.2); flex-shrink:0; display:flex; align-items:center; justify-content:center;" class="drh-logo-target"></div>
+                            <div>
+                                <div style="font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#93c5fd; font-weight:800;">
+                                    Dashboard • DRH Mauzo plus
+                                </div>
+                                <h2 style="font-size:24px; font-weight:900; margin-top:2px;">
+                                    Karibu, <span id="dashWelcomeUser" style="color:#fbbf24;">Mtumiaji</span>!
+                                </h2>
+                                <div class="tagline-pill" style="margin-top:6px;">"Enjoy your gift our customer"</div>
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-success">💾 Hifadhi Bidhaa</button>
-                    </form>
+
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <button type="button" onclick="syncFromNeon(true)" class="btn btn-success btn-sm">
+                                🔄 Sawazisha Neon
+                            </button>
+                            <button type="button" onclick="launchFireworks(); notify('Baruti za fataki zimerushwa!', '#f59e0b');" class="btn btn-warning btn-sm">
+                                🎆 Rusha Fataki
+                            </button>
+                            <button type="button" onclick="openDrawer()" class="btn btn-primary btn-sm">
+                                ☰ Fungua Menu ya Vipengele
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary KPI Cards -->
+                <div class="grid-4">
+                    <div class="card">
+                        <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Jumla ya Bidhaa (Stock)</div>
+                        <div id="kpiProducts" style="font-size:28px; font-weight:900; color:#0f172a; margin-top:6px;">0</div>
+                        <div style="font-size:12px; color:#475569; margin-top:4px;">Bidhaa zilizosajiliwa</div>
+                    </div>
+                    <div class="card">
+                        <div style="font-size:11px; font-weight:800; color:#1d4ed8; text-transform:uppercase;">Mauzo ya Leo (TZS)</div>
+                        <div id="kpiTodaySales" style="font-size:28px; font-weight:900; color:#1d4ed8; margin-top:6px;">0</div>
+                        <div style="font-size:12px; color:#475569; margin-top:4px;">Jumla ya mauzo ya leo</div>
+                    </div>
+                    <div class="card">
+                        <div style="font-size:11px; font-weight:800; color:#059669; text-transform:uppercase;">Faida ya Leo (TZS)</div>
+                        <div id="kpiTodayProfit" style="font-size:28px; font-weight:900; color:#059669; margin-top:6px;">0</div>
+                        <div style="font-size:12px; color:#475569; margin-top:4px;">Faida halisi ya siku ya leo</div>
+                    </div>
+                    <div class="card">
+                        <div style="font-size:11px; font-weight:800; color:#dc2626; text-transform:uppercase;">Alarm / Tahadhari</div>
+                        <div id="kpiAlarms" style="font-size:28px; font-weight:900; color:#dc2626; margin-top:6px;">0</div>
+                        <div style="font-size:12px; color:#475569; margin-top:4px;">Expire / Karibia / Low Stock</div>
+                    </div>
+                </div>
+
+                <!-- Live Alarm Overview on Dashboard -->
+                <div class="card">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+                        <h3 style="font-size:17px; font-weight:900;">🚨 Muhtasari wa Alarm za Bidhaa</h3>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <span class="badge badge-red">Nyekundu: Ime-expire</span>
+                            <span class="badge badge-yellow">Njano: Inakaribia Expire</span>
+                            <span class="badge badge-purple">Zambarau: Low Stock</span>
+                        </div>
+                    </div>
+                    <div id="dashAlarmContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+                </div>
+
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
                 </div>
             </section>
 
-            <!-- STOCK -->
+            <!-- ===================================================== -->
+            <!-- 2. SAJILI BIDHAA                                      -->
+            <!-- ===================================================== -->
+            <section id="page-register" class="section-view hidden">
+                <div class="card" style="max-width:740px; margin:0 auto; width:100%;">
+                    <h2 style="font-size:22px; font-weight:900; margin-bottom:4px;">📦 Sajili Bidhaa Mpya</h2>
+                    <p style="font-size:13px; color:#64748b; margin-bottom:18px;">
+                        Weka jina la bidhaa, kiasi na kipimo (bags, kg, tan, mls, pcs, liters), bei, na expire date.
+                    </p>
+
+                    <form id="registerForm">
+                        <div class="form-group">
+                            <label class="form-label" for="regName">Jina la Bidhaa *</label>
+                            <input type="text" id="regName" class="form-control" placeholder="Mfano: DRH Camel Cement / Rangi" required>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="regQty">Kiasi (Quantity) *</label>
+                                <input type="number" id="regQty" class="form-control" step="any" min="0.01" placeholder="Mfano: 100" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="regUnit">Kipimo (Unit) *</label>
+                                <select id="regUnit" class="form-control" required>
+                                    <option value="bags">bags</option>
+                                    <option value="kg">kg</option>
+                                    <option value="tan">tan</option>
+                                    <option value="mls">mls</option>
+                                    <option value="pcs">pcs</option>
+                                    <option value="liters">liters</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="regBuyPrice">Bei ya Kununulia (TZS) *</label>
+                                <input type="number" id="regBuyPrice" class="form-control" step="any" min="0" placeholder="Mfano: 16500" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="regSellPrice">Bei ya Kuuzia (TZS) *</label>
+                                <input type="number" id="regSellPrice" class="form-control" step="any" min="0" placeholder="Mfano: 18500" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="regExpire">Expire Date *</label>
+                            <input type="date" id="regExpire" class="form-control" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-success" style="width:100%; padding:14px; font-size:15px;">
+                            ✅ Hifadhi Bidhaa Kwenye Stock
+                        </button>
+                    </form>
+                </div>
+
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
+                </div>
+            </section>
+
+            <!-- ===================================================== -->
+            <!-- 3. STOCK ILIYOPO (EDIT & DELETE)                      -->
+            <!-- ===================================================== -->
             <section id="page-stock" class="section-view hidden">
                 <div class="card">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-                        <h2 style="font-size:18px;">📦 Orodha ya Stock</h2>
-                        <input type="text" id="stockSearch" placeholder="Tafuta bidhaa..." style="padding:9px 12px; border:1px solid #94a3b8; border-radius:10px; min-width:210px;">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+                        <div>
+                            <h2 style="font-size:22px; font-weight:900;">🏪 Stock Iliyopo</h2>
+                            <p style="font-size:13px; color:#64748b;">Hariri kiasi na expire date au futa bidhaa yoyote kwenye stock.</p>
+                        </div>
+                        <input type="text" id="stockSearch" class="form-control" style="max-width:260px;" placeholder="🔍 Tafuta bidhaa...">
                     </div>
+
                     <div class="table-wrap">
                         <table>
                             <thead>
                                 <tr>
                                     <th>Bidhaa</th>
-                                    <th>Stock</th>
-                                    <th>Bei Nunua</th>
-                                    <th>Bei Uza</th>
-                                    <th>Expire</th>
-                                    <th>Hali</th>
+                                    <th>Kiasi & Kipimo</th>
+                                    <th>Bei ya Kununulia</th>
+                                    <th>Bei ya Kuuzia</th>
+                                    <th>Expire Date</th>
+                                    <th>Alarm</th>
                                     <th>Vitendo</th>
                                 </tr>
                             </thead>
@@ -446,68 +836,111 @@
                         </table>
                     </div>
                 </div>
-            </section>
 
-            <!-- MAKE SALES -->
-            <section id="page-sales" class="section-view hidden">
-                <div class="card">
-                    <h2 style="font-size:18px; margin-bottom:12px;">🛒 Fanya Mauzo</h2>
-                    <form id="saleForm">
-                        <div class="form-grid">
-                            <div class="field">
-                                <label for="saleProductSelect">Chagua Bidhaa</label>
-                                <select id="saleProductSelect" required></select>
-                            </div>
-                            <div class="field">
-                                <label for="saleQtyInput">Kiasi cha Kuuza</label>
-                                <div style="display:flex; gap:8px;">
-                                    <input type="number" step="any" id="saleQtyInput" placeholder="0" required>
-                                    <button type="button" id="clearQtyBtn" class="btn btn-secondary btn-sm">Futa</button>
-                                </div>
-                                <small id="saleStockHint" style="color:#475569; font-weight:600;"></small>
-                            </div>
-                        </div>
-
-                        <div class="field">
-                            <label>Njia ya Malipo</label>
-                            <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:13px; font-weight:700;">
-                                <label><input type="radio" name="payMethod" value="Cash" checked> Cash</label>
-                                <label><input type="radio" name="payMethod" value="M-Pesa / Lipa"> M-Pesa / Lipa</label>
-                                <label><input type="radio" name="payMethod" value="Bank"> Bank</label>
-                            </div>
-                        </div>
-
-                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:14px; padding:12px; margin-bottom:14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-                            <div>Jumla ya Mauzo: <strong id="liveTotalText" style="color:#1d4ed8;">TZS 0</strong></div>
-                            <div>Makadirio ya Faida: <strong id="liveProfitText" style="color:#059669;">TZS 0</strong></div>
-                        </div>
-
-                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                            <button type="submit" class="btn btn-success">✅ Kamilisha Mauzo</button>
-                            <button type="button" id="resetSaleBtn" class="btn btn-secondary">🔄 Safisha</button>
-                        </div>
-                    </form>
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
                 </div>
             </section>
 
-            <!-- SALES HISTORY -->
+            <!-- ===================================================== -->
+            <!-- 4. FANYIA MAUZO                                       -->
+            <!-- ===================================================== -->
+            <section id="page-sales" class="section-view hidden">
+                <div class="card" style="max-width:720px; margin:0 auto; width:100%;">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+                        <div>
+                            <h2 style="font-size:22px; font-weight:900;">🛒 Fanyia Mauzo</h2>
+                            <p style="font-size:13px; color:#64748b;">Chagua bidhaa, weka kiasi cha kuuza, na chagua njia ya malipo.</p>
+                        </div>
+                        <span class="tagline-pill">"Enjoy your gift our customer"</span>
+                    </div>
+
+                    <form id="saleForm">
+                        <div class="form-group">
+                            <label class="form-label" for="saleProductSelect">Chagua Bidhaa *</label>
+                            <select id="saleProductSelect" class="form-control" required></select>
+                            <div id="saleStockHint" style="font-size:12px; font-weight:700; color:#1d4ed8; margin-top:6px;"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="saleQtyInput">Kiasi cha Kuuza *</label>
+                            <div style="display:flex; gap:8px;">
+                                <input type="number" id="saleQtyInput" class="form-control" step="any" min="0.01" placeholder="Andika kiasi cha kuuza" required>
+                                <button type="button" id="clearQtyBtn" class="btn btn-neutral" title="Futa Kiasi">🧹 Futa Kiasi</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Chagua Njia ya Malipo *</label>
+                            <div class="pay-options">
+                                <div class="pay-option">
+                                    <input type="radio" name="payMethod" id="payCash" value="Cash" checked>
+                                    <label for="payCash">💵 Cash</label>
+                                </div>
+                                <div class="pay-option">
+                                    <input type="radio" name="payMethod" id="payLipa" value="Lipa">
+                                    <label for="payLipa">📱 Lipa</label>
+                                </div>
+                                <div class="pay-option">
+                                    <input type="radio" name="payMethod" id="payMkopo" value="Mkopo">
+                                    <label for="payMkopo">📒 Mkopo</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:16px; padding:14px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div>
+                                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Jumla ya Mauzo</div>
+                                <div id="liveTotalText" style="font-size:20px; font-weight:900; color:#0f172a;">TZS 0</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="font-size:11px; font-weight:800; color:#059669; text-transform:uppercase;">Makadirio ya Faida</div>
+                                <div id="liveProfitText" style="font-size:20px; font-weight:900; color:#059669;">TZS 0</div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button type="submit" class="btn btn-primary" style="flex:1; padding:14px; font-size:15px;">
+                                💳 Thibitisha & Kamilisha Mauzo
+                            </button>
+                            <button type="button" id="resetSaleBtn" class="btn btn-danger">
+                                🗑️ Futa / Ghairi Mauzo
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
+                </div>
+            </section>
+
+            <!-- ===================================================== -->
+            <!-- 5. SALES HISTORY                                      -->
+            <!-- ===================================================== -->
             <section id="page-history" class="section-view hidden">
                 <div class="card">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-                        <h2 style="font-size:18px;">📜 Historia ya Mauzo</h2>
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+                        <div>
+                            <h2 style="font-size:22px; font-weight:900;">📜 Sales History</h2>
+                            <p style="font-size:13px; color:#64748b;">Historia kamili ya mauzo na tarehe husika, bei ya kununulia na kuuzia.</p>
+                        </div>
                         <button type="button" onclick="deleteAllHistory()" class="btn btn-danger btn-sm">🗑️ Futa Historia Yote</button>
                     </div>
+
                     <div class="table-wrap">
                         <table>
                             <thead>
                                 <tr>
                                     <th>Tarehe & Muda</th>
                                     <th>Bidhaa</th>
-                                    <th>Kiasi</th>
+                                    <th>Kiasi Kilichouzwa</th>
                                     <th>Malipo</th>
-                                    <th>Bei Nunua</th>
-                                    <th>Bei Uza</th>
-                                    <th>Jumla</th>
+                                    <th>Bei ya Kununulia</th>
+                                    <th>Bei ya Kuuzia</th>
+                                    <th>Jumla Mauzo</th>
                                     <th>Futa</th>
                                 </tr>
                             </thead>
@@ -515,46 +948,73 @@
                         </table>
                     </div>
                 </div>
+
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
+                </div>
             </section>
 
-            <!-- PROFIT -->
+            <!-- ===================================================== -->
+            <!-- 6. FAIDA YA SIKU, DATE RANGE SEARCH & TOTAL PROFIT    -->
+            <!-- ===================================================== -->
             <section id="page-profit" class="section-view hidden">
                 <div class="card">
-                    <h2 style="font-size:18px; margin-bottom:10px;">💰 Ripoti ya Faida</h2>
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="profitFromDate">Kuanzia Tarehe</label>
-                            <input type="date" id="profitFromDate">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+                        <div>
+                            <h2 style="font-size:22px; font-weight:900;">💰 Faida ya Siku, Kipindi & Jumla Kuu</h2>
+                            <p style="font-size:13px; color:#64748b;">Angalia faida ya siku husika, tafuta kuanzia tarehe fulani hadi fulani, na uone faida ya jumla ya mauzo yote.</p>
                         </div>
-                        <div class="field">
-                            <label for="profitToDate">Hadi Tarehe</label>
-                            <input type="date" id="profitToDate">
-                        </div>
+                        <button type="button" onclick="deleteFilteredProfitSales()" class="btn btn-danger btn-sm">🗑️ Futa Rekodi Zilizochujwa</button>
                     </div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                        <button type="button" id="searchProfitBtn" class="btn btn-primary btn-sm">🔍 Chuja Faida</button>
-                        <button type="button" id="resetProfitSearchBtn" class="btn btn-secondary btn-sm">📅 Leo</button>
-                        <button type="button" onclick="deleteFilteredProfitSales()" class="btn btn-danger btn-sm">🗑️ Futa Zilizochujwa</button>
-                    </div>
-                    <div id="profitRangeStatus" style="font-size:13px; font-weight:700; color:#334155; margin-bottom:12px;"></div>
 
-                    <div class="kpi-grid">
-                        <div class="kpi-box">
-                            <div class="kpi-title">Kiasi Kilichouzwa</div>
-                            <div id="daySoldQty" class="kpi-val">0</div>
+                    <!-- Date Range Search Box -->
+                    <div style="background:#f8fafc; border:2px solid #cbd5e1; border-radius:18px; padding:16px; margin-bottom:18px;">
+                        <div style="font-size:13px; font-weight:900; color:#0f172a; margin-bottom:10px;">
+                            🔎 Tafuta Faida kwa Tarehe (Kuanzia Tarehe hadi Tarehe)
                         </div>
-                        <div class="kpi-box">
-                            <div class="kpi-title">Mapato (TZS)</div>
-                            <div id="dayTotalRev" class="kpi-val" style="color:#1d4ed8;">0</div>
+                        <div class="grid-3" style="align-items:end;">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label" for="profitFromDate">Kuanzia Tarehe (From Date)</label>
+                                <input type="date" id="profitFromDate" class="form-control">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label" for="profitToDate">Hadi Tarehe (To Date)</label>
+                                <input type="date" id="profitToDate" class="form-control">
+                            </div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" id="searchProfitBtn" class="btn btn-primary" style="flex:1;">
+                                    🔍 Tafuta Faida
+                                </button>
+                                <button type="button" id="resetProfitSearchBtn" class="btn btn-neutral">
+                                    🔄 Siku ya Leo / Reset
+                                </button>
+                            </div>
                         </div>
-                        <div class="kpi-box">
-                            <div class="kpi-title">Faida Halisi (TZS)</div>
-                            <div id="dayNetProfit" class="kpi-val" style="color:#059669;">0</div>
+                        <div id="profitRangeStatus" style="font-size:12px; font-weight:800; color:#1d4ed8; margin-top:10px;"></div>
+                    </div>
+
+                    <!-- 4 Summary Cards -->
+                    <div class="grid-4" style="margin-bottom:18px;">
+                        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:16px; padding:16px;">
+                            <div style="font-size:11px; font-weight:800; color:#1e40af; text-transform:uppercase;">Stock Zilizouzwa (Kipindi)</div>
+                            <div id="daySoldQty" style="font-size:26px; font-weight:900; color:#0f172a; margin-top:4px;">0</div>
+                            <div style="font-size:11px; color:#475569; margin-top:2px;">Idadi katika tarehe zilizochaguliwa</div>
                         </div>
-                        <div class="kpi-box">
-                            <div class="kpi-title">Faida Jumla ya Wakati Wote</div>
-                            <div id="allTimeTotalProfit" class="kpi-val" style="font-size:18px; color:#0f172a;">TZS 0</div>
-                            <small id="allTimeSoldSummary" style="color:#64748b; font-weight:600;"></small>
+                        <div style="background:#eef2ff; border:1px solid #c7d2fe; border-radius:16px; padding:16px;">
+                            <div style="font-size:11px; font-weight:800; color:#3730a3; text-transform:uppercase;">Jumla ya Mauzo (Kipindi)</div>
+                            <div id="dayTotalRev" style="font-size:26px; font-weight:900; color:#3730a3; margin-top:4px;">0</div>
+                            <div style="font-size:11px; color:#475569; margin-top:2px;">TZS katika kipindi hicho</div>
+                        </div>
+                        <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:16px; padding:16px;">
+                            <div style="font-size:11px; font-weight:800; color:#065f46; text-transform:uppercase;">Faida ya Kipindi / Siku</div>
+                            <div id="dayNetProfit" style="font-size:26px; font-weight:900; color:#059669; margin-top:4px;">0</div>
+                            <div style="font-size:11px; color:#065f46; margin-top:2px;">Faida iliyopatikana (TZS)</div>
+                        </div>
+                        <div style="background:linear-gradient(135deg, #fef3c7, #fde68a); border:2px solid #f59e0b; border-radius:16px; padding:16px;">
+                            <div style="font-size:11px; font-weight:900; color:#92400e; text-transform:uppercase;">🏆 Faida ya Jumla ya Mauzo Yote</div>
+                            <div id="allTimeTotalProfit" style="font-size:26px; font-weight:900; color:#78350f; margin-top:4px;">0</div>
+                            <div id="allTimeSoldSummary" style="font-size:11px; font-weight:700; color:#92400e; margin-top:2px;">Jumla ya stock zote: 0</div>
                         </div>
                     </div>
 
@@ -562,12 +1022,12 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Tarehe</th>
+                                    <th>Tarehe & Muda</th>
                                     <th>Bidhaa</th>
-                                    <th>Kiasi</th>
+                                    <th>Stock Iliyouzwa</th>
                                     <th>Malipo</th>
-                                    <th>Mapato</th>
-                                    <th>Faida</th>
+                                    <th>Jumla Mauzo</th>
+                                    <th>Faida Iliyopatikana</th>
                                     <th>Futa</th>
                                 </tr>
                             </thead>
@@ -575,98 +1035,193 @@
                         </table>
                     </div>
                 </div>
-            </section>
 
-            <!-- ALARMS -->
-            <section id="page-alarms" class="section-view hidden">
-                <div class="card">
-                    <h2 style="font-size:18px; margin-bottom:12px;">⚠️ Tahadhari Zote (Expire & Low Stock)</h2>
-                    <div id="fullAlarmList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
                 </div>
             </section>
 
-            <!-- SETTINGS -->
-            <section id="page-settings" class="section-view hidden">
+            <!-- ===================================================== -->
+            <!-- 7. ALARM ZA BIDHAA                                    -->
+            <!-- ===================================================== -->
+            <section id="page-alarms" class="section-view hidden">
                 <div class="card">
-                    <h2 style="font-size:18px; margin-bottom:12px;">⚙️ Mipangilio & Muonekano</h2>
+                    <h2 style="font-size:22px; font-weight:900; margin-bottom:6px;">🚨 Alarm za Bidhaa (Tahadhari)</h2>
+                    <p style="font-size:13px; color:#64748b; margin-bottom:14px;">
+                        Mfumo unatambua bidhaa zilizo-expire (<strong>Nyekundu</strong>), zinazokaribia ku-expire ndani ya siku 30 (<strong>Njano</strong>), na zenye low stock (<strong>Zambarau</strong>).
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+                        <span class="badge badge-red">Rangi Nyekundu: Ime-expire</span>
+                        <span class="badge badge-yellow">Rangi ya Njano: Inakaribia Ku-expire</span>
+                        <span class="badge badge-purple">Rangi ya Zambarau: Low Stock</span>
+                    </div>
+                    <div id="fullAlarmList" style="display:flex; flex-direction:column; gap:10px;"></div>
+                </div>
 
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="settingsDrhLogoInput">Logo ya DRH</label>
-                            <input type="file" id="settingsDrhLogoInput" accept="image/*">
-                        </div>
-                        <div class="field">
-                            <label for="settingsDevLogoInput">Logo ya Developer</label>
-                            <input type="file" id="settingsDevLogoInput" accept="image/*">
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
+                </div>
+            </section>
+
+            <!-- ===================================================== -->
+            <!-- 8. EDIT BACKGROUND & LOGOS                            -->
+            <!-- ===================================================== -->
+            <section id="page-background" class="section-view hidden">
+                <div class="card" style="max-width:740px; margin:0 auto; width:100%;">
+                    <h2 style="font-size:22px; font-weight:900; margin-bottom:4px;">🎨 Edit Background ya Mfumo</h2>
+                    <p style="font-size:13px; color:#64748b; margin-bottom:18px;">
+                        Badili rangi au picha ya background ya mfumo wako pamoja na picha za nembo (logos).
+                    </p>
+
+                    <div class="form-group">
+                        <label class="form-label">1. Chagua Rangi Maalum (Color Picker)</label>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <input type="color" id="bgColorInput" value="#dbeafe" style="width:60px; height:44px; border:none; border-radius:10px; cursor:pointer;">
+                            <button type="button" onclick="setSolidBg()" class="btn btn-primary">Weka Rangi Hii</button>
                         </div>
                     </div>
 
-                    <hr style="margin:14px 0; border:none; border-top:1px solid #e2e8f0;">
-
-                    <h3 style="font-size:15px; margin-bottom:10px;">🎨 Badili Background</h3>
-                    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
-                        <input type="color" id="bgColorInput" value="#dbeafe" style="width:48px; height:38px; border:none; background:none; cursor:pointer;">
-                        <button type="button" onclick="setSolidBg()" class="btn btn-primary btn-sm">Weka Rangi</button>
-                        <button type="button" onclick="setGradientBg('linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)')" class="btn btn-secondary btn-sm">Dark Blue</button>
-                        <button type="button" onclick="setGradientBg('linear-gradient(135deg, #ecfdf5 0%, #dbeafe 100%)')" class="btn btn-secondary btn-sm">Mint Blue</button>
-                        <button type="button" onclick="resetBg()" class="btn btn-danger btn-sm">Rudisha Awali</button>
+                    <div class="form-group">
+                        <label class="form-label">2. Rangi za Haraka (Presets)</label>
+                        <div class="grid-2">
+                            <button type="button" onclick="setGradientBg('linear-gradient(135deg, #e2e8f0 0%, #dbeafe 50%, #e0e7ff 100%)')" class="btn btn-neutral">🌤️ Sky Blue (Default)</button>
+                            <button type="button" onclick="setGradientBg('linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)')" class="btn btn-neutral">🌿 Emerald Green</button>
+                            <button type="button" onclick="setGradientBg('linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)')" class="btn btn-neutral">☀️ Golden Amber</button>
+                            <button type="button" onclick="setGradientBg('linear-gradient(135deg, #1e293b 0%, #0f172a 100%)')" class="btn btn-neutral" style="background:#0f172a; color:#fff;">🌙 Midnight Dark</button>
+                        </div>
                     </div>
 
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="bgFileInput">Pakia Picha ya Background</label>
-                            <input type="file" id="bgFileInput" accept="image/*">
+                    <div class="form-group">
+                        <label class="form-label" for="bgFileInput">3. Pakia Picha ya Background Kutoka Kwenye Kifaa Chako</label>
+                        <input type="file" id="bgFileInput" accept="image/*" class="form-control">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="bgUrlInput">4. Au Weka Link / URL ya Picha ya Background</label>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <input type="url" id="bgUrlInput" class="form-control" style="flex:1; min-width:200px;" placeholder="https://...">
+                            <button type="button" onclick="setUrlBg()" class="btn btn-success">Weka Picha ya URL</button>
                         </div>
-                        <div class="field">
-                            <label for="bgUrlInput">Au Weka Link ya Picha (URL)</label>
-                            <div style="display:flex; gap:8px;">
-                                <input type="url" id="bgUrlInput" placeholder="https://...">
-                                <button type="button" onclick="setUrlBg()" class="btn btn-primary btn-sm">Weka</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">5. Pakia Picha Halisi ya Logo ya DRH au Developer (Hiari)</label>
+                        <div class="grid-2">
+                            <div>
+                                <div style="font-size:11px; font-weight:700; margin-bottom:4px;">Logo ya DRH:</div>
+                                <input type="file" id="settingsDrhLogoInput" accept="image/*" class="form-control">
+                            </div>
+                            <div>
+                                <div style="font-size:11px; font-weight:700; margin-bottom:4px;">Logo ya Developer:</div>
+                                <input type="file" id="settingsDevLogoInput" accept="image/*" class="form-control">
                             </div>
                         </div>
                     </div>
+
+                    <button type="button" onclick="resetBg()" class="btn btn-danger" style="margin-top:8px;">🔄 Rudisha Background ya Awali</button>
+                </div>
+
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
                 </div>
             </section>
+
+            <!-- ===================================================== -->
+            <!-- 9. MAWASILIANO YA AGENT WA DRH.CAMEL CEMENT           -->
+            <!-- ===================================================== -->
+            <section id="page-contact" class="section-view hidden">
+                <div class="card" style="max-width:620px; margin:0 auto; width:100%; text-align:center; padding:30px 22px;">
+                    <div style="display:flex; justify-content:center; align-items:center; gap:14px; margin-bottom:16px; flex-wrap:wrap;">
+                        <div style="width:86px; height:86px; border-radius:50%; overflow:hidden; border:3px solid #f59e0b; box-shadow:0 8px 20px rgba(0,0,0,0.2);" class="dev-logo-target"></div>
+                        <div class="drh-logo-box drh-logo-target" style="margin:0; width:150px; height:80px;"></div>
+                    </div>
+
+                    <span class="badge badge-yellow" style="margin-bottom:8px;">Agent wa DRH.Camel cement</span>
+                    <h2 style="font-size:26px; font-weight:900; color:#0f172a;">Andrew J Mwinuka</h2>
+                    <p style="font-size:15px; font-weight:700; color:#1d4ed8; margin-top:4px;">
+                        Marketing,sales and public relations officer
+                    </p>
+
+                    <div style="margin-top:22px; display:flex; flex-direction:column; gap:12px; text-align:left;">
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <div>
+                                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Namba ya Simu</div>
+                                <div style="font-size:17px; font-weight:900; color:#0f172a;">0745549653</div>
+                            </div>
+                            <a href="tel:0745549653" onclick="launchFireworks()" class="btn btn-success btn-sm">📞 Piga Simu</a>
+                        </div>
+
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <div style="min-width:0;">
+                                <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Barua Pepe (Email)</div>
+                                <div style="font-size:14px; font-weight:900; color:#0f172a; word-break:break-all;">mwinukaandrea905@gmail.com</div>
+                            </div>
+                            <a href="mailto:mwinukaandrea905@gmail.com" onclick="launchFireworks()" class="btn btn-primary btn-sm">✉️ Tuma Email</a>
+                        </div>
+                    </div>
+
+                    <div class="tagline-pill" style="margin-top:20px;">"Enjoy your gift our customer"</div>
+                </div>
+
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
+                </div>
+            </section>
+
         </main>
     </div>
 
-    <!-- EDIT STOCK MODAL -->
+    <!-- ========================================================= -->
+    <!-- EDIT STOCK MODAL                                          -->
+    <!-- ========================================================= -->
     <div id="editModal" class="modal-backdrop hidden">
-        <div class="modal-card">
-            <h3 style="margin-bottom:12px;">✏️ Hariri Stock na Expire</h3>
+        <div class="modal-box">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <h3 style="font-size:18px; font-weight:900;">✏️ Hariri Stock & Expire Date</h3>
+                <button type="button" onclick="closeEditModal()" class="btn btn-neutral btn-sm">✕</button>
+            </div>
             <form id="editStockForm">
                 <input type="hidden" id="editProdId">
-                <div class="field">
-                    <label>Bidhaa</label>
-                    <input type="text" id="editProdName" disabled>
+                <div class="form-group">
+                    <label class="form-label">Jina la Bidhaa</label>
+                    <input type="text" id="editProdName" class="form-control" disabled style="background:#f1f5f9;">
                 </div>
-                <div class="field">
-                    <label for="editProdQty">Idadi Mpya ya Stock</label>
-                    <input type="number" step="any" id="editProdQty" required>
+                <div class="form-group">
+                    <label class="form-label" for="editProdQty">Kiasi Kipya (Stock Quantity) *</label>
+                    <input type="number" id="editProdQty" class="form-control" step="any" min="0" required>
                 </div>
-                <div class="field">
-                    <label for="editProdExpire">Tarehe Mpya ya Ku-expire</label>
-                    <input type="date" id="editProdExpire" required>
+                <div class="form-group">
+                    <label class="form-label" for="editProdExpire">Tarehe Mpya ya Ku-expire *</label>
+                    <input type="date" id="editProdExpire" class="form-control" required>
                 </div>
-                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:12px;">
-                    <button type="button" onclick="closeEditModal()" class="btn btn-secondary btn-sm">Funga</button>
-                    <button type="submit" class="btn btn-success btn-sm">💾 Hifadhi</button>
+                <div style="display:flex; gap:10px; margin-top:16px;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Hifadhi Mabadiliko</button>
+                    <button type="button" onclick="closeEditModal()" class="btn btn-neutral">Ghairi</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- NOTIFICATION MODAL -->
+    <!-- ========================================================= -->
+    <!-- NOTIFICATION BELL MODAL                                   -->
+    <!-- ========================================================= -->
     <div id="notifModal" class="modal-backdrop hidden">
-        <div class="modal-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <h3>🔔 Tahadhari za Stock</h3>
-                <button type="button" onclick="closeNotifModal()" class="btn btn-secondary btn-sm">✕</button>
+        <div class="modal-box">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <h3 style="font-size:18px; font-weight:900;">🔔 Tahadhari & Alarm za Mfumo</h3>
+                <button type="button" onclick="closeNotifModal()" class="btn btn-neutral btn-sm">✕</button>
             </div>
             <div id="notifModalList" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
     </div>
 
+    <!-- ========================================================= -->
+    <!-- APPLICATION JAVASCRIPT (NEON /api/db + ALL FEATURES)       -->
+    <!-- ========================================================= -->
     <script>
         (function () {
             'use strict';
@@ -778,6 +1333,9 @@
                 dbConnected: false
             };
 
+            // =====================================================
+            // NEON API CLIENT (/api/db)
+            // =====================================================
             async function apiGetAll() {
                 const res = await fetch('/api/db', { method: 'GET' });
                 const json = await res.json();
@@ -820,6 +1378,9 @@
                 return Number(num || 0).toLocaleString('en-US');
             }
 
+            // =====================================================
+            // RENDER LOGOS (DRH & DEVELOPER)
+            // =====================================================
             function renderLogos() {
                 const drhSrc = state.drhLogo || DEFAULT_DRH_LOGO_URL;
                 const devSrc = state.devLogo || DEFAULT_DEV_LOGO_URL;
@@ -854,6 +1415,9 @@
             bindImageUpload('settingsDrhLogoInput', KEYS.DRH_LOGO, 'drhLogo', 'Logo ya DRH');
             bindImageUpload('settingsDevLogoInput', KEYS.DEV_LOGO, 'devLogo', 'Logo ya Developer');
 
+            // =====================================================
+            // FIREWORKS ENGINE (BARUTI ZA FATAKI)
+            // =====================================================
             const canvas = document.getElementById('fireworksCanvas');
             const ctx = canvas.getContext('2d');
             let sparks = [];
@@ -922,6 +1486,9 @@
                 }
             };
 
+            // =====================================================
+            // TOAST NOTIFICATIONS
+            // =====================================================
             window.notify = function (msg, bg = '#1d4ed8') {
                 const box = document.getElementById('toastBox');
                 const el = document.createElement('div');
@@ -932,6 +1499,9 @@
                 setTimeout(() => el.remove(), 3400);
             };
 
+            // =====================================================
+            // LOGIN & LOGOUT
+            // =====================================================
             function syncAuthUI() {
                 const loginScreen = document.getElementById('loginScreen');
                 const appShell = document.getElementById('appShell');
@@ -971,6 +1541,9 @@
                 }, 260);
             });
 
+            // =====================================================
+            // THREE-DASH DRAWER & PAGE ROUTING
+            // =====================================================
             const navDrawer = document.getElementById('navDrawer');
             const drawerOverlay = document.getElementById('drawerOverlay');
 
@@ -1007,10 +1580,14 @@
 
             document.querySelectorAll('.nav-link').forEach(btn => {
                 btn.addEventListener('click', function () {
-                    switchPage(this.getAttribute('data-page'));
+                    const page = this.getAttribute('data-page');
+                    switchPage(page);
                 });
             });
 
+            // =====================================================
+            // ALARMS (RED = EXPIRED, YELLOW = EXPIRING SOON, PURPLE = LOW STOCK)
+            // =====================================================
             function getProductAlarms(prod) {
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
@@ -1063,6 +1640,9 @@
                 document.getElementById('notifModal').classList.add('hidden');
             };
 
+            // =====================================================
+            // 2. REGISTER PRODUCT -> NEON
+            // =====================================================
             document.getElementById('registerForm').addEventListener('submit', async function (e) {
                 e.preventDefault();
                 const name = document.getElementById('regName').value.trim();
@@ -1099,6 +1679,9 @@
                 }
             });
 
+            // =====================================================
+            // 3. STOCK TABLE, EDIT & DELETE -> NEON
+            // =====================================================
             document.getElementById('stockSearch').addEventListener('input', renderStockTable);
 
             function renderStockTable() {
@@ -1184,6 +1767,9 @@
                 }
             };
 
+            // =====================================================
+            // 4. MAKE SALES -> NEON
+            // =====================================================
             const saleSelect = document.getElementById('saleProductSelect');
             const saleQty = document.getElementById('saleQtyInput');
 
@@ -1271,13 +1857,16 @@
                     e.target.reset();
                     calcLiveSale();
                     launchFireworks();
-                    notify(`Mauzo ya ${prod.name} (${q} ${prod.unit}) yamehifadhiwa Neon!`, '#059669');
+                    notify(`Mauzo ya ${prod.name} (${q} ${prod.unit}) kwa ${method} yamehifadhiwa Neon!`, '#059669');
                     refreshUI();
                 } catch (err) {
                     notify(`Hitilafu kuhifadhi mauzo: ${err.message}`, '#dc2626');
                 }
             });
 
+            // =====================================================
+            // 5. SALES HISTORY -> NEON
+            // =====================================================
             function renderHistoryTable() {
                 const tbody = document.getElementById('historyTableBody');
                 if (state.sales.length === 0) {
@@ -1323,6 +1912,9 @@
                 }
             };
 
+            // =====================================================
+            // 6. PROFIT (DAILY, DATE RANGE SEARCH & ALL-TIME TOTAL)
+            // =====================================================
             const profitFromDate = document.getElementById('profitFromDate');
             const profitToDate = document.getElementById('profitToDate');
             profitFromDate.value = dateOffsetStr(0);
@@ -1434,6 +2026,9 @@
                 `).join('');
             }
 
+            // =====================================================
+            // 8. BACKGROUND CUSTOMIZATION
+            // =====================================================
             function applyStoredBg() {
                 const bg = SafeStore.get(KEYS.BG, null);
                 if (!bg) return;
@@ -1496,6 +2091,9 @@
                 notify('Background imerudishwa kama awali.', '#1d4ed8');
             };
 
+            // =====================================================
+            // GLOBAL UI REFRESH
+            // =====================================================
             function refreshUI() {
                 const today = dateOffsetStr(0);
                 const todaySales = state.sales.filter(s => s.dateStr === today);
@@ -1547,6 +2145,7 @@
                 renderProfitSection();
             }
 
+            // Initialize App & Sync From Neon
             renderLogos();
             applyStoredBg();
             syncAuthUI();
