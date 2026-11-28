@@ -435,21 +435,11 @@
             vertical-align: middle;
         }
 
-        /* ALARM COLOR CODING: RED = EXPIRED, YELLOW = EXPIRING SOON, PURPLE = LOW STOCK */
+        /* ALARM COLOR CODING */
         .row-expired { background-color: #fee2e2 !important; }
         .row-expiring { background-color: #fef9c3 !important; }
-        .const unitLower = String(prod.unit || '').toLowerCase();
-const isBagUnit = unitLower === 'bags' || unitLower === 'bag' || unitLower === 'mifuko' || unitLower === 'mfuko';
-const lowStockLimit = isBagUnit ? 100 : 5;
+        .row-lowstock { background-color: #f3e8ff !important; }
 
-if (Number(prod.qty) < lowStockLimit) {
-    alarms.push({
-        badgeClass: 'badge-purple',
-        rowClass: alarms.length === 0 ? 'row-lowstock' : alarms[0].rowClass,
-        label: isBagUnit ? 'LOW STOCK (<100)' : 'LOW STOCK',
-        detail: `Stock imebaki kidogo: ${prod.qty} ${prod.unit}`
-    });
-}
         .badge {
             display: inline-block;
             padding: 4px 10px;
@@ -545,10 +535,7 @@ if (Number(prod.qty) < lowStockLimit) {
 </head>
 <body>
 
-    <!-- Fullscreen Fireworks Animation Canvas -->
     <canvas id="fireworksCanvas"></canvas>
-
-    <!-- Toast Notifications -->
     <div id="toastBox"></div>
 
     <!-- ========================================================= -->
@@ -565,13 +552,17 @@ if (Number(prod.qty) < lowStockLimit) {
             <h1 style="font-size:26px; font-weight:900; color:#0f172a; letter-spacing:-0.5px;">DRH Mauzo plus</h1>
             <div class="tagline-pill">"Enjoy your gift our customer"</div>
             <p style="font-size:13px; color:#64748b; margin:14px 0 18px;">
-                Andika jina lako hapa chini ili kuingia kwenye mfumo
+                Andika jina lako na Store ID ili kuingia kwenye mfumo
             </p>
 
             <form id="loginForm" style="text-align:left;">
                 <div class="form-group">
                     <label class="form-label" for="loginUserInput">Jina la Mtumiaji (User Name) *</label>
                     <input type="text" id="loginUserInput" class="form-control" placeholder="Mfano: Andrew J Mwinuka" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="loginStoreInput">Store ID *</label>
+                    <input type="text" id="loginStoreInput" class="form-control" value="STORE-01" placeholder="Mfano: STORE-01" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="loginPassInput">Nywila / PIN (Hiari)</label>
@@ -594,7 +585,6 @@ if (Number(prod.qty) < lowStockLimit) {
     <!-- ========================================================= -->
     <div id="appShell" class="hidden" style="display:flex; flex-direction:column; min-height:100vh;">
 
-        <!-- Top Header with 3-Dash Menu Button -->
         <header class="topbar">
             <div class="topbar-inner">
                 <div style="display:flex; align-items:center; gap:10px; min-width:0;">
@@ -629,7 +619,6 @@ if (Number(prod.qty) < lowStockLimit) {
             </div>
         </header>
 
-        <!-- Slide-Out Three-Dash Navigation Drawer -->
         <div id="drawerOverlay" class="hidden"></div>
         <aside id="navDrawer" aria-label="Menyu Kuu ya Mfumo">
             <div style="padding:16px; border-bottom:1px solid #1e293b; display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -644,8 +633,9 @@ if (Number(prod.qty) < lowStockLimit) {
             </div>
 
             <div style="padding:12px 16px; background:#1e293b; font-size:12px;">
-                <span style="color:#94a3b8;">Mtumiaji Aliyeingia:</span><br>
+                <span style="color:#94a3b8;">Mtumiaji & Store ID:</span><br>
                 <strong id="drawerUserName" style="color:#ffffff; font-size:14px;"></strong>
+                <div id="drawerStoreBadge" style="margin-top:4px; color:#93c5fd; font-weight:800;">STORE-01</div>
             </div>
 
             <nav class="drawer-nav" id="drawerNavLinks">
@@ -656,8 +646,9 @@ if (Number(prod.qty) < lowStockLimit) {
                 <button type="button" class="nav-link" data-page="history"><span>📜 5. Sales History</span></button>
                 <button type="button" class="nav-link" data-page="profit"><span>💰 6. Faida ya Siku</span></button>
                 <button type="button" class="nav-link" data-page="alarms"><span>🚨 7. Alarm za Bidhaa</span> <span id="drawerAlarmBadge" class="badge badge-red hidden">0</span></button>
-                <button type="button" class="nav-link" data-page="background"><span>🎨 8. Edit Background</span></button>
-                <button type="button" class="nav-link" data-page="contact"><span>📞 9. Mawasiliano ya Agent</span></button>
+                <button type="button" class="nav-link" data-page="users"><span>👥 8. Users & Store ID</span></button>
+                <button type="button" class="nav-link" data-page="background"><span>🎨 9. Edit Background</span></button>
+                <button type="button" class="nav-link" data-page="contact"><span>📞 10. Mawasiliano ya Agent</span></button>
             </nav>
 
             <div style="padding:12px; border-top:1px solid #1e293b; text-align:center;">
@@ -670,7 +661,6 @@ if (Number(prod.qty) < lowStockLimit) {
             </div>
         </aside>
 
-        <!-- MAIN CONTENT SECTIONS -->
         <main class="container">
 
             <!-- ===================================================== -->
@@ -688,7 +678,7 @@ if (Number(prod.qty) < lowStockLimit) {
                             <div style="width:104px; height:54px; border-radius:12px; overflow:hidden; background:#050505; border:2px solid rgba(255,255,255,0.2); flex-shrink:0; display:flex; align-items:center; justify-content:center;" class="drh-logo-target"></div>
                             <div>
                                 <div style="font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#93c5fd; font-weight:800;">
-                                    Dashboard • DRH Mauzo plus
+                                    Dashboard • DRH Mauzo plus • <span id="dashStoreLabel">STORE-01</span>
                                 </div>
                                 <h2 style="font-size:24px; font-weight:900; margin-top:2px;">
                                     Karibu, <span id="dashWelcomeUser" style="color:#fbbf24;">Mtumiaji</span>!
@@ -699,7 +689,7 @@ if (Number(prod.qty) < lowStockLimit) {
 
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                             <button type="button" onclick="syncFromNeon(true)" class="btn btn-success btn-sm">
-                                🔄 Sawazisha Neon
+                                🔄 Sawazisha DB
                             </button>
                             <button type="button" onclick="launchFireworks(); notify('Baruti za fataki zimerushwa!', '#f59e0b');" class="btn btn-warning btn-sm">
                                 🎆 Rusha Fataki
@@ -711,7 +701,6 @@ if (Number(prod.qty) < lowStockLimit) {
                     </div>
                 </div>
 
-                <!-- Summary KPI Cards -->
                 <div class="grid-4">
                     <div class="card">
                         <div style="font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase;">Jumla ya Bidhaa (Stock)</div>
@@ -731,18 +720,17 @@ if (Number(prod.qty) < lowStockLimit) {
                     <div class="card">
                         <div style="font-size:11px; font-weight:800; color:#dc2626; text-transform:uppercase;">Alarm / Tahadhari</div>
                         <div id="kpiAlarms" style="font-size:28px; font-weight:900; color:#dc2626; margin-top:6px;">0</div>
-                        <div style="font-size:12px; color:#475569; margin-top:4px;">Expire / Karibia / Low Stock</div>
+                        <div style="font-size:12px; color:#475569; margin-top:4px;">Expire / Karibia / Low Stock (&lt;100 bags)</div>
                     </div>
                 </div>
 
-                <!-- Live Alarm Overview on Dashboard -->
                 <div class="card">
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
                         <h3 style="font-size:17px; font-weight:900;">🚨 Muhtasari wa Alarm za Bidhaa</h3>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
                             <span class="badge badge-red">Nyekundu: Ime-expire</span>
                             <span class="badge badge-yellow">Njano: Inakaribia Expire</span>
-                            <span class="badge badge-purple">Zambarau: Low Stock</span>
+                            <span class="badge badge-purple">Zambarau: Low Stock (&lt;100 bags)</span>
                         </div>
                     </div>
                     <div id="dashAlarmContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -799,9 +787,15 @@ if (Number(prod.qty) < lowStockLimit) {
                             </div>
                         </div>
 
-                        <div class="form-group">
-                            <label class="form-label" for="regExpire">Expire Date *</label>
-                            <input type="date" id="regExpire" class="form-control" required>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="regExpire">Expire Date *</label>
+                                <input type="date" id="regExpire" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="regStoreId">Store ID *</label>
+                                <input type="text" id="regStoreId" class="form-control" placeholder="Mfano: STORE-01" required>
+                            </div>
                         </div>
 
                         <button type="submit" class="btn btn-success" style="width:100%; padding:14px; font-size:15px;">
@@ -826,7 +820,7 @@ if (Number(prod.qty) < lowStockLimit) {
                             <h2 style="font-size:22px; font-weight:900;">🏪 Stock Iliyopo</h2>
                             <p style="font-size:13px; color:#64748b;">Hariri kiasi na expire date au futa bidhaa yoyote kwenye stock.</p>
                         </div>
-                        <input type="text" id="stockSearch" class="form-control" style="max-width:260px;" placeholder="🔍 Tafuta bidhaa...">
+                        <input type="text" id="stockSearch" class="form-control" style="max-width:260px;" placeholder="🔍 Tafuta bidhaa au Store ID...">
                     </div>
 
                     <div class="table-wrap">
@@ -834,6 +828,7 @@ if (Number(prod.qty) < lowStockLimit) {
                             <thead>
                                 <tr>
                                     <th>Bidhaa</th>
+                                    <th>Store ID</th>
                                     <th>Kiasi & Kipimo</th>
                                     <th>Bei ya Kununulia</th>
                                     <th>Bei ya Kuuzia</th>
@@ -935,7 +930,7 @@ if (Number(prod.qty) < lowStockLimit) {
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
                         <div>
                             <h2 style="font-size:22px; font-weight:900;">📜 Sales History</h2>
-                            <p style="font-size:13px; color:#64748b;">Historia kamili ya mauzo na tarehe husika, bei ya kununulia na kuuzia.</p>
+                            <p style="font-size:13px; color:#64748b;">Historia kamili ya mauzo na tarehe husika, Store ID, bei ya kununulia na kuuzia.</p>
                         </div>
                         <button type="button" onclick="deleteAllHistory()" class="btn btn-danger btn-sm">🗑️ Futa Historia Yote</button>
                     </div>
@@ -945,6 +940,7 @@ if (Number(prod.qty) < lowStockLimit) {
                             <thead>
                                 <tr>
                                     <th>Tarehe & Muda</th>
+                                    <th>Store ID</th>
                                     <th>Bidhaa</th>
                                     <th>Kiasi Kilichouzwa</th>
                                     <th>Malipo</th>
@@ -978,7 +974,6 @@ if (Number(prod.qty) < lowStockLimit) {
                         <button type="button" onclick="deleteFilteredProfitSales()" class="btn btn-danger btn-sm">🗑️ Futa Rekodi Zilizochujwa</button>
                     </div>
 
-                    <!-- Date Range Search Box -->
                     <div style="background:#f8fafc; border:2px solid #cbd5e1; border-radius:18px; padding:16px; margin-bottom:18px;">
                         <div style="font-size:13px; font-weight:900; color:#0f172a; margin-bottom:10px;">
                             🔎 Tafuta Faida kwa Tarehe (Kuanzia Tarehe hadi Tarehe)
@@ -1004,7 +999,6 @@ if (Number(prod.qty) < lowStockLimit) {
                         <div id="profitRangeStatus" style="font-size:12px; font-weight:800; color:#1d4ed8; margin-top:10px;"></div>
                     </div>
 
-                    <!-- 4 Summary Cards -->
                     <div class="grid-4" style="margin-bottom:18px;">
                         <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:16px; padding:16px;">
                             <div style="font-size:11px; font-weight:800; color:#1e40af; text-transform:uppercase;">Stock Zilizouzwa (Kipindi)</div>
@@ -1033,6 +1027,7 @@ if (Number(prod.qty) < lowStockLimit) {
                             <thead>
                                 <tr>
                                     <th>Tarehe & Muda</th>
+                                    <th>Store ID</th>
                                     <th>Bidhaa</th>
                                     <th>Stock Iliyouzwa</th>
                                     <th>Malipo</th>
@@ -1059,12 +1054,12 @@ if (Number(prod.qty) < lowStockLimit) {
                 <div class="card">
                     <h2 style="font-size:22px; font-weight:900; margin-bottom:6px;">🚨 Alarm za Bidhaa (Tahadhari)</h2>
                     <p style="font-size:13px; color:#64748b; margin-bottom:14px;">
-                        Mfumo unatambua bidhaa zilizo-expire (<strong>Nyekundu</strong>), zinazokaribia ku-expire ndani ya siku 30 (<strong>Njano</strong>), na zenye low stock (<strong>Zambarau</strong>).
+                        Mfumo unatambua bidhaa zilizo-expire (<strong>Nyekundu</strong>), zinazokaribia ku-expire ndani ya siku 30 (<strong>Njano</strong>), na zenye low stock — mifuko chini ya 100 (<strong>Zambarau</strong>).
                     </p>
                     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
                         <span class="badge badge-red">Rangi Nyekundu: Ime-expire</span>
                         <span class="badge badge-yellow">Rangi ya Njano: Inakaribia Ku-expire</span>
-                        <span class="badge badge-purple">Rangi ya Zambarau: Low Stock</span>
+                        <span class="badge badge-purple">Rangi ya Zambarau: Low Stock (&lt;100 bags)</span>
                     </div>
                     <div id="fullAlarmList" style="display:flex; flex-direction:column; gap:10px;"></div>
                 </div>
@@ -1076,7 +1071,55 @@ if (Number(prod.qty) < lowStockLimit) {
             </section>
 
             <!-- ===================================================== -->
-            <!-- 8. EDIT BACKGROUND & LOGOS                            -->
+            <!-- 8. USERS & STORE ID MANAGEMENT                        -->
+            <!-- ===================================================== -->
+            <section id="page-users" class="section-view hidden">
+                <div class="card">
+                    <h2 style="font-size:22px; font-weight:900; margin-bottom:6px;">👥 Usimamizi wa Users & Store ID</h2>
+                    <p style="font-size:13px; color:#64748b; margin-bottom:16px;">
+                        Kama mmiliki wa database, ongeza watumiaji na <strong>Store ID</strong> zao ili kujua data ni ya duka lipi, au futa user usiyemtambua.
+                    </p>
+
+                    <form id="addUserForm" class="grid-3" style="align-items:end; margin-bottom:18px;">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label" for="newUserName">Jina la User *</label>
+                            <input type="text" id="newUserName" class="form-control" placeholder="Mfano: Juma Hassan" required>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label" for="newStoreId">Store ID *</label>
+                            <input type="text" id="newStoreId" class="form-control" placeholder="Mfano: STORE-01" required>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label" for="newStoreName">Jina la Duka (Hiari)</label>
+                            <input type="text" id="newStoreName" class="form-control" placeholder="Mfano: DRH Kigogo">
+                        </div>
+                        <button type="submit" class="btn btn-success">➕ Ongeza User</button>
+                    </form>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Jina la User</th>
+                                    <th>Store ID</th>
+                                    <th>Duka</th>
+                                    <th>Cheo</th>
+                                    <th>Futa</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="dev-credit-bar">
+                    <span class="dev-avatar dev-logo-target"></span>
+                    <span>Developed by:Andrew J Mwinuka @mwinukaandrea905@gmail.com, 0745549653</span>
+                </div>
+            </section>
+
+            <!-- ===================================================== -->
+            <!-- 9. EDIT BACKGROUND & LOGOS                            -->
             <!-- ===================================================== -->
             <section id="page-background" class="section-view hidden">
                 <div class="card" style="max-width:740px; margin:0 auto; width:100%;">
@@ -1140,7 +1183,7 @@ if (Number(prod.qty) < lowStockLimit) {
             </section>
 
             <!-- ===================================================== -->
-            <!-- 9. MAWASILIANO YA AGENT WA DRH.CAMEL CEMENT           -->
+            <!-- 10. MAWASILIANO YA AGENT WA DRH.CAMEL CEMENT          -->
             <!-- ===================================================== -->
             <section id="page-contact" class="section-view hidden">
                 <div class="card" style="max-width:620px; margin:0 auto; width:100%; text-align:center; padding:30px 22px;">
@@ -1230,7 +1273,7 @@ if (Number(prod.qty) < lowStockLimit) {
     </div>
 
     <!-- ========================================================= -->
-    <!-- APPLICATION JAVASCRIPT (NEON /api/db + ALL FEATURES)       -->
+    <!-- APPLICATION JAVASCRIPT                                    -->
     <!-- ========================================================= -->
     <script>
         (function () {
@@ -1261,6 +1304,10 @@ if (Number(prod.qty) < lowStockLimit) {
 
             const KEYS = {
                 USER: 'drh_plus_user_v4',
+                STORE_ID: 'drh_plus_store_id_v4',
+                PRODUCTS: 'drh_plus_products_v4',
+                SALES: 'drh_plus_sales_v4',
+                USERS: 'drh_plus_users_v4',
                 BG: 'drh_plus_bg_v4',
                 DRH_LOGO: 'drh_plus_drh_logo_v4',
                 DEV_LOGO: 'drh_plus_dev_logo_v4'
@@ -1333,26 +1380,40 @@ if (Number(prod.qty) < lowStockLimit) {
                 return d.toISOString().split('T')[0];
             }
 
+            const DEFAULT_USERS = [
+                { id: 'usr-owner-1', username: 'Andrew J Mwinuka', store_id: 'STORE-01', store_name: 'DRH Main Store', role: 'owner' }
+            ];
+
             const state = {
                 user: SafeStore.get(KEYS.USER, null),
-                products: [],
-                sales: [],
+                storeId: SafeStore.get(KEYS.STORE_ID, 'STORE-01'),
+                products: SafeStore.get(KEYS.PRODUCTS, []),
+                sales: SafeStore.get(KEYS.SALES, []),
+                users: SafeStore.get(KEYS.USERS, DEFAULT_USERS),
                 drhLogo: SafeStore.get(KEYS.DRH_LOGO, DEFAULT_DRH_LOGO_URL),
                 devLogo: SafeStore.get(KEYS.DEV_LOGO, DEFAULT_DEV_LOGO_URL),
                 currentPage: 'dashboard',
                 dbConnected: false
             };
 
+            function persistLocalState() {
+                SafeStore.set(KEYS.PRODUCTS, state.products);
+                SafeStore.set(KEYS.SALES, state.sales);
+                SafeStore.set(KEYS.USERS, state.users);
+                SafeStore.set(KEYS.STORE_ID, state.storeId);
+            }
+
             // =====================================================
-            // NEON API CLIENT (/api/db)
+            // DATABASE API CLIENT (/api/db)
             // =====================================================
             async function apiGetAll() {
                 const res = await fetch('/api/db', { method: 'GET' });
                 const json = await res.json();
-                if (!res.ok) throw new Error(json.error || 'Imeshindwa kuvuta data kutoka Neon');
+                if (!res.ok) throw new Error(json.error || 'Imeshindwa kuvuta data kutoka database');
                 return {
                     products: Array.isArray(json.products) ? json.products : [],
-                    sales: Array.isArray(json.sales) ? json.sales : []
+                    sales: Array.isArray(json.sales) ? json.sales : [],
+                    users: Array.isArray(json.users) ? json.users : []
                 };
             }
 
@@ -1363,23 +1424,43 @@ if (Number(prod.qty) < lowStockLimit) {
                     body: JSON.stringify({ action, data })
                 });
                 const json = await res.json();
-                if (!res.ok) throw new Error(json.error || 'Imeshindwa kuhifadhi kwenye Neon');
+                if (!res.ok) throw new Error(json.error || 'Imeshindwa kuhifadhi kwenye database');
                 return json;
             }
 
             async function syncFromNeon(showToast = false) {
                 try {
                     const fresh = await apiGetAll();
-                    state.products = fresh.products;
-                    state.sales = fresh.sales;
+                    state.products = fresh.products.map(p => ({
+                        ...p,
+                        storeId: p.store_id || p.storeId || 'STORE-01',
+                        buyPrice: p.buy_price !== undefined ? p.buy_price : (p.buyPrice || 0),
+                        sellPrice: p.sell_price !== undefined ? p.sell_price : (p.sellPrice || 0),
+                        expireDate: p.expire_date || p.expireDate || dateOffsetStr(30)
+                    }));
+                    state.sales = fresh.sales.map(s => ({
+                        ...s,
+                        storeId: s.store_id || s.storeId || 'STORE-01',
+                        dateStr: s.date_str || s.dateStr || dateOffsetStr(0),
+                        timeStr: s.time_str || s.timeStr || '',
+                        productName: s.product_name || s.productName || '',
+                        paymentMethod: s.payment_method || s.paymentMethod || 'Cash',
+                        buyPrice: s.buy_price !== undefined ? s.buy_price : (s.buyPrice || 0),
+                        sellPrice: s.sell_price !== undefined ? s.sell_price : (s.sellPrice || 0),
+                        totalRevenue: s.total_revenue !== undefined ? s.total_revenue : (s.totalRevenue || 0)
+                    }));
+                    if (fresh.users.length) {
+                        state.users = fresh.users;
+                    }
                     state.dbConnected = true;
+                    persistLocalState();
                     refreshUI();
-                    if (showToast) notify('Data zimesawazishwa na Neon!', '#059669');
+                    if (showToast) notify('Data zimesawazishwa na database!', '#059669');
                 } catch (err) {
                     state.dbConnected = false;
                     console.error(err);
                     if (showToast) {
-                        notify('Imeshindwa kuunganika na Neon (/api/db). Hakikisha DATABASE_URL ipo Vercel.', '#dc2626');
+                        notify('Data za ndani zinaonyeshwa (hakikisha /api/db na jedwali vimeunganishwa).', '#d97706');
                     }
                 }
             }
@@ -1388,9 +1469,6 @@ if (Number(prod.qty) < lowStockLimit) {
                 return Number(num || 0).toLocaleString('en-US');
             }
 
-            // =====================================================
-            // RENDER LOGOS (DRH & DEVELOPER)
-            // =====================================================
             function renderLogos() {
                 const drhSrc = state.drhLogo || DEFAULT_DRH_LOGO_URL;
                 const devSrc = state.devLogo || DEFAULT_DEV_LOGO_URL;
@@ -1426,7 +1504,7 @@ if (Number(prod.qty) < lowStockLimit) {
             bindImageUpload('settingsDevLogoInput', KEYS.DEV_LOGO, 'devLogo', 'Logo ya Developer');
 
             // =====================================================
-            // FIREWORKS ENGINE (BARUTI ZA FATAKI)
+            // FIREWORKS ENGINE
             // =====================================================
             const canvas = document.getElementById('fireworksCanvas');
             const ctx = canvas.getContext('2d');
@@ -1496,9 +1574,6 @@ if (Number(prod.qty) < lowStockLimit) {
                 }
             };
 
-            // =====================================================
-            // TOAST NOTIFICATIONS
-            // =====================================================
             window.notify = function (msg, bg = '#1d4ed8') {
                 const box = document.getElementById('toastBox');
                 const el = document.createElement('div');
@@ -1510,33 +1585,56 @@ if (Number(prod.qty) < lowStockLimit) {
             };
 
             // =====================================================
-            // LOGIN & LOGOUT
+            // LOGIN, LOGOUT & USER VERIFICATION
             // =====================================================
             function syncAuthUI() {
                 const loginScreen = document.getElementById('loginScreen');
                 const appShell = document.getElementById('appShell');
+                const storeInput = document.getElementById('loginStoreInput');
+                if (storeInput && !storeInput.value) {
+                    storeInput.value = state.storeId || 'STORE-01';
+                }
                 if (!state.user) {
                     loginScreen.classList.remove('hidden');
                     appShell.classList.add('hidden');
                 } else {
                     loginScreen.classList.add('hidden');
                     appShell.classList.remove('hidden');
-                    document.getElementById('headerUserName').textContent = '👤 ' + state.user;
+                    const sid = state.storeId || 'STORE-01';
+                    document.getElementById('headerUserName').textContent = `👤 ${state.user} (${sid})`;
                     document.getElementById('drawerUserName').textContent = state.user;
+                    document.getElementById('drawerStoreBadge').textContent = `Store ID: ${sid}`;
                     document.getElementById('dashWelcomeUser').textContent = state.user;
+                    document.getElementById('dashStoreLabel').textContent = sid;
+                    const regStore = document.getElementById('regStoreId');
+                    if (regStore && !regStore.value) regStore.value = sid;
                 }
             }
 
             document.getElementById('loginForm').addEventListener('submit', async function (e) {
                 e.preventDefault();
                 const name = document.getElementById('loginUserInput').value.trim();
+                const enteredStore = (document.getElementById('loginStoreInput').value || 'STORE-01').trim().toUpperCase();
                 if (!name) return;
+
+                if (state.dbConnected && state.users.length > 0) {
+                    const found = state.users.find(u => String(u.username || '').toLowerCase() === name.toLowerCase());
+                    if (!found) {
+                        notify('Jina hili halijasajiliwa au limefutwa na mmiliki wa mfumo.', '#dc2626');
+                        return;
+                    }
+                    state.storeId = (found.store_id || found.storeId || enteredStore).toUpperCase();
+                } else {
+                    state.storeId = enteredStore;
+                }
+
                 state.user = name;
                 SafeStore.set(KEYS.USER, name);
+                SafeStore.set(KEYS.STORE_ID, state.storeId);
                 syncAuthUI();
                 switchPage('dashboard');
                 launchFireworks();
-                notify(`Karibu, ${name}!`, '#059669');
+                notify(`Karibu, ${name} (${state.storeId})!`, '#059669');
                 await syncFromNeon(false);
             });
 
@@ -1596,8 +1694,13 @@ if (Number(prod.qty) < lowStockLimit) {
             });
 
             // =====================================================
-            // ALARMS (RED = EXPIRED, YELLOW = EXPIRING SOON, PURPLE = LOW STOCK)
+            // ALARMS (EXPIRED, EXPIRING SOON, LOW STOCK <100 FOR BAGS)
             // =====================================================
+            function isBagUnit(unit) {
+                const u = String(unit || '').toLowerCase().trim();
+                return u === 'bags' || u === 'bag' || u === 'mifuko' || u === 'mfuko';
+            }
+
             function getProductAlarms(prod) {
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
@@ -1622,11 +1725,13 @@ if (Number(prod.qty) < lowStockLimit) {
                     });
                 }
 
-                if (Number(prod.qty) <= 5) {
+                const bagMode = isBagUnit(prod.unit);
+                const lowLimit = bagMode ? 100 : 5;
+                if (Number(prod.qty) < lowLimit) {
                     alarms.push({
                         badgeClass: 'badge-purple',
                         rowClass: alarms.length === 0 ? 'row-lowstock' : alarms[0].rowClass,
-                        label: 'LOW STOCK',
+                        label: bagMode ? 'LOW STOCK (<100)' : 'LOW STOCK',
                         detail: `Stock imebaki kidogo: ${prod.qty} ${prod.unit}`
                     });
                 }
@@ -1651,7 +1756,7 @@ if (Number(prod.qty) < lowStockLimit) {
             };
 
             // =====================================================
-            // 2. REGISTER PRODUCT -> NEON
+            // 2. REGISTER PRODUCT
             // =====================================================
             document.getElementById('registerForm').addEventListener('submit', async function (e) {
                 e.preventDefault();
@@ -1661,6 +1766,7 @@ if (Number(prod.qty) < lowStockLimit) {
                 const buyPrice = parseFloat(document.getElementById('regBuyPrice').value);
                 const sellPrice = parseFloat(document.getElementById('regSellPrice').value);
                 const expireDate = document.getElementById('regExpire').value;
+                const storeId = (document.getElementById('regStoreId').value || state.storeId || 'STORE-01').trim().toUpperCase();
 
                 if (!name || isNaN(qty) || qty <= 0 || !expireDate) {
                     notify('Tafadhali jaza taarifa zote sahihi za bidhaa.', '#dc2626');
@@ -1674,37 +1780,45 @@ if (Number(prod.qty) < lowStockLimit) {
                     unit,
                     buyPrice: isNaN(buyPrice) ? 0 : buyPrice,
                     sellPrice: isNaN(sellPrice) ? 0 : sellPrice,
-                    expireDate
+                    expireDate,
+                    storeId
                 };
 
                 try {
                     await apiPost('ADD_PRODUCT', newProd);
-                    state.products.unshift(newProd);
-                    e.target.reset();
-                    launchFireworks();
-                    notify(`Bidhaa "${name}" imehifadhiwa Neon!`, '#059669');
-                    refreshUI();
                 } catch (err) {
-                    notify(`Hitilafu kuhifadhi bidhaa: ${err.message}`, '#dc2626');
+                    console.warn('API save fallback:', err.message);
                 }
+
+                state.products.unshift(newProd);
+                persistLocalState();
+                e.target.reset();
+                document.getElementById('regStoreId').value = state.storeId || 'STORE-01';
+                launchFireworks();
+                notify(`Bidhaa "${name}" (${storeId}) imehifadhiwa!`, '#059669');
+                refreshUI();
             });
 
             // =====================================================
-            // 3. STOCK TABLE, EDIT & DELETE -> NEON
+            // 3. STOCK TABLE, EDIT & DELETE
             // =====================================================
             document.getElementById('stockSearch').addEventListener('input', renderStockTable);
 
             function renderStockTable() {
                 const tbody = document.getElementById('stockTableBody');
                 const q = document.getElementById('stockSearch').value.toLowerCase().trim();
-                const filtered = state.products.filter(p => p.name.toLowerCase().includes(q));
+                const filtered = state.products.filter(p =>
+                    String(p.name || '').toLowerCase().includes(q) ||
+                    String(p.storeId || p.store_id || '').toLowerCase().includes(q)
+                );
 
                 if (filtered.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna bidhaa kwenye stock.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna bidhaa kwenye stock.</td></tr>`;
                     return;
                 }
 
                 tbody.innerHTML = filtered.map(p => {
+                    const sid = p.storeId || p.store_id || 'STORE-01';
                     const alarms = getProductAlarms(p);
                     const rowClass = alarms.length ? alarms[0].rowClass : '';
                     const badgesHtml = alarms.length
@@ -1714,6 +1828,7 @@ if (Number(prod.qty) < lowStockLimit) {
                     return `
                         <tr class="${rowClass}">
                             <td><strong>${p.name}</strong></td>
+                            <td><span class="badge badge-blue">${sid}</span></td>
                             <td><strong style="color:#1d4ed8;">${p.qty}</strong> <span style="font-size:11px; text-transform:uppercase; color:#475569;">${p.unit}</span></td>
                             <td>TZS ${formatMoney(p.buyPrice)}</td>
                             <td><strong>TZS ${formatMoney(p.sellPrice)}</strong></td>
@@ -1754,31 +1869,35 @@ if (Number(prod.qty) < lowStockLimit) {
 
                 try {
                     await apiPost('UPDATE_PRODUCT', { id, qty, expireDate: expire });
-                    state.products[idx].qty = qty;
-                    state.products[idx].expireDate = expire;
-                    closeEditModal();
-                    launchFireworks();
-                    notify('Stock na expire date zimesasishwa kwenye Neon!', '#059669');
-                    refreshUI();
                 } catch (err) {
-                    notify(`Hitilafu kusasisha stock: ${err.message}`, '#dc2626');
+                    console.warn('API update fallback:', err.message);
                 }
+
+                state.products[idx].qty = qty;
+                state.products[idx].expireDate = expire;
+                persistLocalState();
+                closeEditModal();
+                launchFireworks();
+                notify('Stock na expire date zimesasishwa!', '#059669');
+                refreshUI();
             });
 
             window.deleteStock = async function (id) {
                 try {
                     await apiPost('DELETE_PRODUCT', { id });
-                    state.products = state.products.filter(p => p.id !== id);
-                    launchFireworks();
-                    notify('Bidhaa imefutwa kwenye Neon.', '#dc2626');
-                    refreshUI();
                 } catch (err) {
-                    notify(`Hitilafu kufuta bidhaa: ${err.message}`, '#dc2626');
+                    console.warn('API delete fallback:', err.message);
                 }
+
+                state.products = state.products.filter(p => p.id !== id);
+                persistLocalState();
+                launchFireworks();
+                notify('Bidhaa imefutwa kwenye stock.', '#dc2626');
+                refreshUI();
             };
 
             // =====================================================
-            // 4. MAKE SALES -> NEON
+            // 4. MAKE SALES
             // =====================================================
             const saleSelect = document.getElementById('saleProductSelect');
             const saleQty = document.getElementById('saleQtyInput');
@@ -1786,7 +1905,10 @@ if (Number(prod.qty) < lowStockLimit) {
             function populateSaleSelect() {
                 const prev = saleSelect.value;
                 saleSelect.innerHTML = `<option value="">-- Chagua bidhaa ya kuuza --</option>` +
-                    state.products.map(p => `<option value="${p.id}" ${p.qty <= 0 ? 'disabled' : ''}>${p.name} (Stock: ${p.qty} ${p.unit} @ TZS ${formatMoney(p.sellPrice)})</option>`).join('');
+                    state.products.map(p => {
+                        const sid = p.storeId || p.store_id || 'STORE-01';
+                        return `<option value="${p.id}" ${p.qty <= 0 ? 'disabled' : ''}>${p.name} [${sid}] (Stock: ${p.qty} ${p.unit} @ TZS ${formatMoney(p.sellPrice)})</option>`;
+                    }).join('');
                 if (prev && state.products.some(p => p.id === prev)) {
                     saleSelect.value = prev;
                 }
@@ -1806,7 +1928,8 @@ if (Number(prod.qty) < lowStockLimit) {
                     prof.textContent = 'TZS 0';
                     return;
                 }
-                hint.textContent = `Stock iliyopo: ${prod.qty} ${prod.unit} | Bei ya kuuzia: TZS ${formatMoney(prod.sellPrice)}`;
+                const sid = prod.storeId || prod.store_id || 'STORE-01';
+                hint.textContent = `${sid} | Stock iliyopo: ${prod.qty} ${prod.unit} | Bei ya kuuzia: TZS ${formatMoney(prod.sellPrice)}`;
                 tot.textContent = `TZS ${formatMoney(q * prod.sellPrice)}`;
                 prof.textContent = `TZS ${formatMoney(q * (prod.sellPrice - prod.buyPrice))}`;
             }
@@ -1844,6 +1967,7 @@ if (Number(prod.qty) < lowStockLimit) {
                     return;
                 }
 
+                const sid = prod.storeId || prod.store_id || state.storeId || 'STORE-01';
                 const now = new Date();
                 const newSale = {
                     id: 'sale-' + Date.now(),
@@ -1851,6 +1975,7 @@ if (Number(prod.qty) < lowStockLimit) {
                     timeStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                     productId: prod.id,
                     productName: prod.name,
+                    storeId: sid,
                     qty: q,
                     unit: prod.unit,
                     paymentMethod: method,
@@ -1862,64 +1987,72 @@ if (Number(prod.qty) < lowStockLimit) {
 
                 try {
                     await apiPost('ADD_SALE', newSale);
-                    state.products[prodIdx].qty = Number((prod.qty - q).toFixed(4));
-                    state.sales.unshift(newSale);
-                    e.target.reset();
-                    calcLiveSale();
-                    launchFireworks();
-                    notify(`Mauzo ya ${prod.name} (${q} ${prod.unit}) kwa ${method} yamehifadhiwa Neon!`, '#059669');
-                    refreshUI();
                 } catch (err) {
-                    notify(`Hitilafu kuhifadhi mauzo: ${err.message}`, '#dc2626');
+                    console.warn('API sale fallback:', err.message);
                 }
+
+                state.products[prodIdx].qty = Number((prod.qty - q).toFixed(4));
+                state.sales.unshift(newSale);
+                persistLocalState();
+                e.target.reset();
+                calcLiveSale();
+                launchFireworks();
+                notify(`Mauzo ya ${prod.name} (${q} ${prod.unit}) [${sid}] yamekamilika!`, '#059669');
+                refreshUI();
             });
 
             // =====================================================
-            // 5. SALES HISTORY -> NEON
+            // 5. SALES HISTORY
             // =====================================================
             function renderHistoryTable() {
                 const tbody = document.getElementById('historyTableBody');
                 if (state.sales.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna historia ya mauzo bado.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna historia ya mauzo bado.</td></tr>`;
                     return;
                 }
-                tbody.innerHTML = state.sales.map(s => `
-                    <tr>
-                        <td>${s.dateStr} <small style="color:#64748b;">${s.timeStr}</small></td>
-                        <td><strong>${s.productName}</strong></td>
-                        <td><strong>${s.qty} ${s.unit}</strong></td>
-                        <td><span class="badge badge-blue">${s.paymentMethod}</span></td>
-                        <td>TZS ${formatMoney(s.buyPrice)}</td>
-                        <td>TZS ${formatMoney(s.sellPrice)}</td>
-                        <td><strong style="color:#059669;">TZS ${formatMoney(s.totalRevenue)}</strong></td>
-                        <td><button type="button" onclick="deleteSale('${s.id}')" class="btn btn-danger btn-sm">🗑️ Futa</button></td>
-                    </tr>
-                `).join('');
+                tbody.innerHTML = state.sales.map(s => {
+                    const sid = s.storeId || s.store_id || 'STORE-01';
+                    return `
+                        <tr>
+                            <td>${s.dateStr} <small style="color:#64748b;">${s.timeStr}</small></td>
+                            <td><span class="badge badge-blue">${sid}</span></td>
+                            <td><strong>${s.productName}</strong></td>
+                            <td><strong>${s.qty} ${s.unit}</strong></td>
+                            <td><span class="badge badge-blue">${s.paymentMethod}</span></td>
+                            <td>TZS ${formatMoney(s.buyPrice)}</td>
+                            <td>TZS ${formatMoney(s.sellPrice)}</td>
+                            <td><strong style="color:#059669;">TZS ${formatMoney(s.totalRevenue)}</strong></td>
+                            <td><button type="button" onclick="deleteSale('${s.id}')" class="btn btn-danger btn-sm">🗑️ Futa</button></td>
+                        </tr>
+                    `;
+                }).join('');
             }
 
             window.deleteSale = async function (id) {
                 try {
                     await apiPost('DELETE_SALE', { id });
-                    state.sales = state.sales.filter(s => s.id !== id);
-                    launchFireworks();
-                    notify('Rekodi ya mauzo imefutwa Neon.', '#dc2626');
-                    refreshUI();
                 } catch (err) {
-                    notify(`Hitilafu kufuta mauzo: ${err.message}`, '#dc2626');
+                    console.warn('API delete sale fallback:', err.message);
                 }
+                state.sales = state.sales.filter(s => s.id !== id);
+                persistLocalState();
+                launchFireworks();
+                notify('Rekodi ya mauzo imefutwa.', '#dc2626');
+                refreshUI();
             };
 
             window.deleteAllHistory = async function () {
                 if (!state.sales.length) return;
                 try {
                     await apiPost('DELETE_ALL_SALES', {});
-                    state.sales = [];
-                    launchFireworks();
-                    notify('Historia yote ya mauzo imefutwa Neon.', '#dc2626');
-                    refreshUI();
                 } catch (err) {
-                    notify(`Hitilafu kufuta historia: ${err.message}`, '#dc2626');
+                    console.warn('API delete all sales fallback:', err.message);
                 }
+                state.sales = [];
+                persistLocalState();
+                launchFireworks();
+                notify('Historia yote ya mauzo imefutwa.', '#dc2626');
+                refreshUI();
             };
 
             // =====================================================
@@ -1978,13 +2111,15 @@ if (Number(prod.qty) < lowStockLimit) {
 
                 try {
                     await apiPost('DELETE_SALES_BATCH', { ids: matchingIds });
-                    state.sales = state.sales.filter(s => !idSet.has(s.id));
-                    launchFireworks();
-                    notify(`Rekodi ${matching.length} za faida zimefutwa Neon!`, '#dc2626');
-                    refreshUI();
                 } catch (err) {
-                    notify(`Hitilafu kufuta rekodi: ${err.message}`, '#dc2626');
+                    console.warn('API batch delete fallback:', err.message);
                 }
+
+                state.sales = state.sales.filter(s => !idSet.has(s.id));
+                persistLocalState();
+                launchFireworks();
+                notify(`Rekodi ${matching.length} za faida zimefutwa!`, '#dc2626');
+                refreshUI();
             };
 
             function renderProfitSection() {
@@ -2020,24 +2155,105 @@ if (Number(prod.qty) < lowStockLimit) {
 
                 const tbody = document.getElementById('profitTableBody');
                 if (list.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna mauzo yaliyopatikana kwa tarehe hizi.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna mauzo yaliyopatikana kwa tarehe hizi.</td></tr>`;
                     return;
                 }
-                tbody.innerHTML = list.map(s => `
-                    <tr>
-                        <td><strong>${s.dateStr}</strong> <small style="color:#64748b;">${s.timeStr}</small></td>
-                        <td><strong>${s.productName}</strong></td>
-                        <td><strong>${s.qty} ${s.unit}</strong></td>
-                        <td><span class="badge badge-blue">${s.paymentMethod}</span></td>
-                        <td>TZS ${formatMoney(s.totalRevenue)}</td>
-                        <td><strong style="color:#059669;">+ TZS ${formatMoney(s.profit)}</strong></td>
-                        <td><button type="button" onclick="deleteSale('${s.id}')" class="btn btn-danger btn-sm">🗑️ Futa</button></td>
-                    </tr>
-                `).join('');
+                tbody.innerHTML = list.map(s => {
+                    const sid = s.storeId || s.store_id || 'STORE-01';
+                    return `
+                        <tr>
+                            <td><strong>${s.dateStr}</strong> <small style="color:#64748b;">${s.timeStr}</small></td>
+                            <td><span class="badge badge-blue">${sid}</span></td>
+                            <td><strong>${s.productName}</strong></td>
+                            <td><strong>${s.qty} ${s.unit}</strong></td>
+                            <td><span class="badge badge-blue">${s.paymentMethod}</span></td>
+                            <td>TZS ${formatMoney(s.totalRevenue)}</td>
+                            <td><strong style="color:#059669;">+ TZS ${formatMoney(s.profit)}</strong></td>
+                            <td><button type="button" onclick="deleteSale('${s.id}')" class="btn btn-danger btn-sm">🗑️ Futa</button></td>
+                        </tr>
+                    `;
+                }).join('');
             }
 
             // =====================================================
-            // 8. BACKGROUND CUSTOMIZATION
+            // 8. USERS & STORE ID MANAGEMENT
+            // =====================================================
+            document.getElementById('addUserForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const username = document.getElementById('newUserName').value.trim();
+                const storeId = document.getElementById('newStoreId').value.trim().toUpperCase();
+                const storeName = document.getElementById('newStoreName').value.trim() || storeId;
+                if (!username || !storeId) return;
+
+                const newUser = {
+                    id: 'usr-' + Date.now(),
+                    username,
+                    store_id: storeId,
+                    store_name: storeName,
+                    role: 'staff'
+                };
+
+                try {
+                    await apiPost('ADD_USER', {
+                        id: newUser.id,
+                        username: newUser.username,
+                        storeId: newUser.store_id,
+                        storeName: newUser.store_name,
+                        role: newUser.role
+                    });
+                } catch (err) {
+                    console.warn('API add user fallback:', err.message);
+                }
+
+                state.users.unshift(newUser);
+                persistLocalState();
+                e.target.reset();
+                renderUsersTable();
+                launchFireworks();
+                notify(`User "${username}" (${storeId}) ameongezwa!`, '#059669');
+            });
+
+            window.deleteSystemUser = async function (id, username) {
+                if (String(username).toLowerCase() === String(state.user || '').toLowerCase()) {
+                    notify('Huwezi kujifuta ukiwa umeingia na akaunti hiyo.', '#dc2626');
+                    return;
+                }
+                try {
+                    await apiPost('DELETE_USER', { id });
+                } catch (err) {
+                    console.warn('API delete user fallback:', err.message);
+                }
+                state.users = state.users.filter(u => u.id !== id);
+                persistLocalState();
+                renderUsersTable();
+                notify(`User "${username}" amefutwa.`, '#dc2626');
+            };
+
+            function renderUsersTable() {
+                const tbody = document.getElementById('usersTableBody');
+                if (!tbody) return;
+                if (!state.users.length) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b; font-weight:700;">Hakuna users waliopakiwa bado.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = state.users.map(u => {
+                    const sid = u.store_id || u.storeId || 'STORE-01';
+                    const sname = u.store_name || u.storeName || sid;
+                    const uname = u.username || '';
+                    return `
+                        <tr>
+                            <td><strong>${uname}</strong></td>
+                            <td><span class="badge badge-blue">${sid}</span></td>
+                            <td>${sname}</td>
+                            <td>${u.role || 'staff'}</td>
+                            <td><button type="button" onclick="deleteSystemUser('${u.id}', '${uname.replace(/'/g, "\\'")}')" class="btn btn-danger btn-sm">🗑️ Futa</button></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // =====================================================
+            // 9. BACKGROUND CUSTOMIZATION
             // =====================================================
             function applyStoredBg() {
                 const bg = SafeStore.get(KEYS.BG, null);
@@ -2135,15 +2351,18 @@ if (Number(prod.qty) < lowStockLimit) {
 
                 const alarmHtml = alarms.length === 0
                     ? `<div style="padding:14px; border-radius:12px; background:#ecfdf5; color:#065f46; font-weight:700; text-align:center;">✅ Hakuna tahadhari yoyote! Bidhaa zote ziko salama.</div>`
-                    : alarms.map(a => `
-                        <div style="padding:12px 14px; border-radius:14px; border:1px solid #cbd5e1; background:#fff; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-                            <div>
-                                <strong style="font-size:14px; color:#0f172a;">${a.product.name}</strong>
-                                <div style="font-size:12px; color:#475569;">${a.detail}</div>
+                    : alarms.map(a => {
+                        const sid = a.product.storeId || a.product.store_id || 'STORE-01';
+                        return `
+                            <div style="padding:12px 14px; border-radius:14px; border:1px solid #cbd5e1; background:#fff; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                                <div>
+                                    <strong style="font-size:14px; color:#0f172a;">${a.product.name}</strong> <span class="badge badge-blue">${sid}</span>
+                                    <div style="font-size:12px; color:#475569;">${a.detail}</div>
+                                </div>
+                                <span class="badge ${a.badgeClass}">${a.label}</span>
                             </div>
-                            <span class="badge ${a.badgeClass}">${a.label}</span>
-                        </div>
-                    `).join('');
+                        `;
+                    }).join('');
 
                 document.getElementById('dashAlarmContainer').innerHTML = alarmHtml;
                 document.getElementById('fullAlarmList').innerHTML = alarmHtml;
@@ -2153,9 +2372,9 @@ if (Number(prod.qty) < lowStockLimit) {
                 populateSaleSelect();
                 renderHistoryTable();
                 renderProfitSection();
+                renderUsersTable();
             }
 
-            // Initialize App & Sync From Neon
             renderLogos();
             applyStoredBg();
             syncAuthUI();
