@@ -438,8 +438,18 @@
         /* ALARM COLOR CODING: RED = EXPIRED, YELLOW = EXPIRING SOON, PURPLE = LOW STOCK */
         .row-expired { background-color: #fee2e2 !important; }
         .row-expiring { background-color: #fef9c3 !important; }
-        .row-lowstock { background-color: #f3e8ff !important; }
+        .const unitLower = String(prod.unit || '').toLowerCase();
+const isBagUnit = unitLower === 'bags' || unitLower === 'bag' || unitLower === 'mifuko' || unitLower === 'mfuko';
+const lowStockLimit = isBagUnit ? 100 : 5;
 
+if (Number(prod.qty) < lowStockLimit) {
+    alarms.push({
+        badgeClass: 'badge-purple',
+        rowClass: alarms.length === 0 ? 'row-lowstock' : alarms[0].rowClass,
+        label: isBagUnit ? 'LOW STOCK (<100)' : 'LOW STOCK',
+        detail: `Stock imebaki kidogo: ${prod.qty} ${prod.unit}`
+    });
+}
         .badge {
             display: inline-block;
             padding: 4px 10px;
