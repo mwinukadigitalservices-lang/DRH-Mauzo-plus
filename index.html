@@ -84,6 +84,7 @@
             touch-action: manipulation;
         }
         .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
         .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
         .btn-primary:hover { background: linear-gradient(135deg, #1d4ed8, #1e40af); }
         .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3); }
@@ -294,7 +295,7 @@
             font-size: 12px;
             font-weight: 800;
             color: #f8fafc;
-            max-width: 145px;
+            max-width: 165px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -568,7 +569,7 @@
                     <label class="form-label" for="loginPassInput">Nywila / PIN (Hiari)</label>
                     <input type="password" id="loginPassInput" class="form-control" placeholder="****">
                 </div>
-                <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; font-size:15px;">
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%; padding:14px; font-size:15px;">
                     🚀 Ingia Kwenye Mfumo
                 </button>
             </form>
@@ -1407,7 +1408,10 @@
             // DATABASE API CLIENT (/api/db)
             // =====================================================
             async function apiGetAll() {
-                const res = await fetch('/api/db', { method: 'GET' });
+                const res = await fetch('/api/db', {
+                    method: 'GET',
+                    cache: 'no-store'
+                });
                 const json = await res.json();
                 if (!res.ok) throw new Error(json.error || 'Imeshindwa kuvuta data kutoka database');
                 return {
@@ -1424,7 +1428,11 @@
                     body: JSON.stringify({ action, data })
                 });
                 const json = await res.json();
-                if (!res.ok) throw new Error(json.error || 'Imeshindwa kuhifadhi kwenye database');
+                if (!res.ok) {
+                    const err = new Error(json.error || 'Imeshindwa kuhifadhi kwenye database');
+                    err.status = res.status;
+                    throw err;
+                }
                 return json;
             }
 
@@ -1458,9 +1466,9 @@
                     if (showToast) notify('Data zimesawazishwa na database!', '#059669');
                 } catch (err) {
                     state.dbConnected = false;
-                    console.error(err);
+                    console.error('syncFromNeon error:', err);
                     if (showToast) {
-                        notify('Data za ndani zinaonyeshwa (hakikisha /api/db na jedwali vimeunganishwa).', '#d97706');
+                        notify('Data za ndani zinaonyeshwa (hakikisha /api/db na database vimeunganishwa).', '#d97706');
                     }
                 }
             }
@@ -1585,7 +1593,7 @@
             };
 
             // =====================================================
-            // LOGIN, LOGOUT & USER VERIFICATION
+            // LOGIN, LOGOUT & SERVER-FIRST USER VERIFICATION
             // =====================================================
             function syncAuthUI() {
                 const loginScreen = document.getElementById('loginScreen');
@@ -1617,25 +1625,66 @@
                 const enteredStore = (document.getElementById('loginStoreInput').value || 'STORE-01').trim().toUpperCase();
                 if (!name) return;
 
-                if (state.dbConnected && state.users.length > 0) {
-                    const found = state.users.find(u => String(u.username || '').toLowerCase() === name.toLowerCase());
-                    if (!found) {
-                        notify('Jina hili halijasajiliwa au limefutwa na mmiliki wa mfumo.', '#dc2626');
-                        return;
-                    }
-                    state.storeId = (found.store_id || found.storeId || enteredStore).toUpperCase();
-                } else {
-                    state.storeId = enteredStore;
+                const submitBtn = document.getElementById('loginSubmitBtn');
+                const origText = submitBtn ? submitBtn.textContent : '🚀 Ingia Kwenye Mfumo';
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = '⏳ Inahakiki taarifa...';
                 }
 
-                state.user = name;
-                SafeStore.set(KEYS.USER, name);
-                SafeStore.set(KEYS.STORE_ID, state.storeId);
-                syncAuthUI();
-                switchPage('dashboard');
-                launchFireworks();
-                notify(`Karibu, ${name} (${state.storeId})!`, '#059669');
-                await syncFromNeon(false);
+                try {
+                    // 1. Hakiki moja kwa moja kwenye server (/api/db -> VERIFY_USER)
+                    try {
+                        const verified = await apiPost('VERIFY_USER', { username: name });
+                        if (verified && verified.user) {
+                            state.user = verified.user.username || name;
+                            state.storeId = String(verified.user.storeId || verified.user.store_id || enteredStore).toUpperCase();
+                            SafeStore.set(KEYS.USER, state.user);
+                            SafeStore.set(KEYS.STORE_ID, state.storeId);
+                            syncAuthUI();
+                            switchPage('dashboard');
+                            launchFireworks();
+                            notify(`Karibu, ${state.user} (${state.storeId})!`, '#059669');
+                            await syncFromNeon(false);
+                            return;
+                        }
+                    } catch (verifyErr) {
+                        if (verifyErr.status === 401) {
+                            notify(verifyErr.message || 'Jina hili halijasajiliwa au limefutwa na mmiliki wa mfumo.', '#dc2626');
+                            return;
+                        }
+                        // Kama endpoint ya VERIFY_USER haikupatikana (mfano offline), vuta list ya users
+                        await syncFromNeon(false);
+                    }
+
+                    // 2. Ukaguzi wa pili kwenye state.users zilizovutwa
+                    if (state.dbConnected && Array.isArray(state.users) && state.users.length > 0) {
+                        const found = state.users.find(
+                            u => String(u.username || '').trim().toLowerCase() === name.toLowerCase()
+                        );
+                        if (!found) {
+                            notify('Jina hili halijasajiliwa au limefutwa na mmiliki wa mfumo.', '#dc2626');
+                            return;
+                        }
+                        state.user = found.username;
+                        state.storeId = String(found.store_id || found.storeId || enteredStore).toUpperCase();
+                    } else {
+                        state.user = name;
+                        state.storeId = enteredStore;
+                    }
+
+                    SafeStore.set(KEYS.USER, state.user);
+                    SafeStore.set(KEYS.STORE_ID, state.storeId);
+                    syncAuthUI();
+                    switchPage('dashboard');
+                    launchFireworks();
+                    notify(`Karibu, ${state.user} (${state.storeId})!`, '#059669');
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = origText;
+                    }
+                }
             });
 
             document.getElementById('logoutBtn').addEventListener('click', function () {
@@ -2205,7 +2254,15 @@
                     console.warn('API add user fallback:', err.message);
                 }
 
-                state.users.unshift(newUser);
+                const existingIdx = state.users.findIndex(
+                    u => String(u.username || '').trim().toLowerCase() === username.toLowerCase()
+                );
+                if (existingIdx !== -1) {
+                    state.users[existingIdx] = { ...state.users[existingIdx], ...newUser };
+                } else {
+                    state.users.unshift(newUser);
+                }
+
                 persistLocalState();
                 e.target.reset();
                 renderUsersTable();
