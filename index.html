@@ -124,6 +124,10 @@
             border-color: #2563eb;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
         }
+        .form-control[readonly] {
+            background: #f1f5f9;
+            color: #334155;
+        }
 
         /* Grids */
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -295,7 +299,7 @@
             font-size: 12px;
             font-weight: 800;
             color: #f8fafc;
-            max-width: 165px;
+            max-width: 175px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -559,7 +563,7 @@
             <form id="loginForm" style="text-align:left;">
                 <div class="form-group">
                     <label class="form-label" for="loginUserInput">Jina la Mtumiaji (User Name) *</label>
-                    <input type="text" id="loginUserInput" class="form-control" placeholder="Mfano: Andrew J Mwinuka" required>
+                    <input type="text" id="loginUserInput" class="form-control" placeholder="Mfano: Deo" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="loginStoreInput">Store ID *</label>
@@ -1072,7 +1076,7 @@
             </section>
 
             <!-- ===================================================== -->
-            <!-- 8. USERS & STORE ID MANAGEMENT                        -->
+            <!-- 8. USERS, STORE ID & STORE STOCK SUMMARY              -->
             <!-- ===================================================== -->
             <section id="page-users" class="section-view hidden">
                 <div class="card">
@@ -1094,6 +1098,13 @@
                             <label class="form-label" for="newStoreName">Jina la Duka (Hiari)</label>
                             <input type="text" id="newStoreName" class="form-control" placeholder="Mfano: DRH Kigogo">
                         </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label class="form-label" for="newUserRole">Cheo (Role)</label>
+                            <select id="newUserRole" class="form-control">
+                                <option value="staff">staff (Store yake pekee)</option>
+                                <option value="owner">owner (Mmiliki)</option>
+                            </select>
+                        </div>
                         <button type="submit" class="btn btn-success">➕ Ongeza User</button>
                     </form>
 
@@ -1109,6 +1120,27 @@
                                 </tr>
                             </thead>
                             <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="font-size:18px; font-weight:900; margin-bottom:6px;">🏪 Stock Iliyopo ya Jumla ya Kila Store</h3>
+                    <p style="font-size:13px; color:#64748b; margin-bottom:14px;">
+                        Muhtasari wa stock iliyopo kwa kila store pamoja na <strong>Store ID</strong>, jina la duka, na <strong>Mmiliki</strong>.
+                    </p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Store ID</th>
+                                    <th>Jina la Duka</th>
+                                    <th>Mmiliki</th>
+                                    <th>Aina za Bidhaa</th>
+                                    <th>Jumla ya Stock Iliyopo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="storeSummaryTableBody"></tbody>
                         </table>
                     </div>
                 </div>
@@ -1304,11 +1336,12 @@
             };
 
             const KEYS = {
-                USER: 'drh_plus_user_v4',
-                STORE_ID: 'drh_plus_store_id_v4',
-                PRODUCTS: 'drh_plus_products_v4',
-                SALES: 'drh_plus_sales_v4',
-                USERS: 'drh_plus_users_v4',
+                USER: 'drh_plus_user_v5',
+                STORE_ID: 'drh_plus_store_id_v5',
+                ROLE: 'drh_plus_role_v5',
+                PRODUCTS: 'drh_plus_products_v5',
+                SALES: 'drh_plus_sales_v5',
+                USERS: 'drh_plus_users_v5',
                 BG: 'drh_plus_bg_v4',
                 DRH_LOGO: 'drh_plus_drh_logo_v4',
                 DEV_LOGO: 'drh_plus_dev_logo_v4'
@@ -1381,16 +1414,22 @@
                 return d.toISOString().split('T')[0];
             }
 
+            function normalizeStoreId(raw) {
+                return String(raw || 'STORE-01').trim().toUpperCase() || 'STORE-01';
+            }
+
             const DEFAULT_USERS = [
                 { id: 'usr-owner-1', username: 'Andrew J Mwinuka', store_id: 'STORE-01', store_name: 'DRH Main Store', role: 'owner' }
             ];
 
             const state = {
                 user: SafeStore.get(KEYS.USER, null),
-                storeId: SafeStore.get(KEYS.STORE_ID, 'STORE-01'),
+                storeId: normalizeStoreId(SafeStore.get(KEYS.STORE_ID, 'STORE-01')),
+                role: String(SafeStore.get(KEYS.ROLE, 'staff') || 'staff').toLowerCase(),
                 products: SafeStore.get(KEYS.PRODUCTS, []),
                 sales: SafeStore.get(KEYS.SALES, []),
                 users: SafeStore.get(KEYS.USERS, DEFAULT_USERS),
+                storeSummaries: [],
                 drhLogo: SafeStore.get(KEYS.DRH_LOGO, DEFAULT_DRH_LOGO_URL),
                 devLogo: SafeStore.get(KEYS.DEV_LOGO, DEFAULT_DEV_LOGO_URL),
                 currentPage: 'dashboard',
@@ -1402,30 +1441,43 @@
                 SafeStore.set(KEYS.SALES, state.sales);
                 SafeStore.set(KEYS.USERS, state.users);
                 SafeStore.set(KEYS.STORE_ID, state.storeId);
+                SafeStore.set(KEYS.ROLE, state.role);
             }
 
             // =====================================================
-            // DATABASE API CLIENT (/api/db)
+            // DATABASE API CLIENT (/api/db) WITH STORE ISOLATION
             // =====================================================
             async function apiGetAll() {
-                const res = await fetch('/api/db', {
+                const params = new URLSearchParams({
+                    storeId: normalizeStoreId(state.storeId),
+                    username: state.user || ''
+                });
+                const res = await fetch(`/api/db?${params.toString()}`, {
                     method: 'GET',
                     cache: 'no-store'
                 });
                 const json = await res.json();
                 if (!res.ok) throw new Error(json.error || 'Imeshindwa kuvuta data kutoka database');
                 return {
+                    activeStoreId: normalizeStoreId(json.activeStoreId || state.storeId),
+                    isOwner: Boolean(json.isOwner),
                     products: Array.isArray(json.products) ? json.products : [],
                     sales: Array.isArray(json.sales) ? json.sales : [],
-                    users: Array.isArray(json.users) ? json.users : []
+                    users: Array.isArray(json.users) ? json.users : [],
+                    storeSummaries: Array.isArray(json.storeSummaries) ? json.storeSummaries : []
                 };
             }
 
             async function apiPost(action, data) {
+                const payloadData = {
+                    ...(data || {}),
+                    storeId: normalizeStoreId((data && (data.storeId || data.store_id)) || state.storeId),
+                    actorUsername: state.user || ''
+                };
                 const res = await fetch('/api/db', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action, data })
+                    body: JSON.stringify({ action, data: payloadData })
                 });
                 const json = await res.json();
                 if (!res.ok) {
@@ -1439,16 +1491,24 @@
             async function syncFromNeon(showToast = false) {
                 try {
                     const fresh = await apiGetAll();
+                    if (!fresh.isOwner && fresh.activeStoreId) {
+                        state.storeId = fresh.activeStoreId;
+                        state.role = 'staff';
+                    } else if (fresh.isOwner) {
+                        state.role = 'owner';
+                        if (fresh.activeStoreId) state.storeId = fresh.activeStoreId;
+                    }
+
                     state.products = fresh.products.map(p => ({
                         ...p,
-                        storeId: p.store_id || p.storeId || 'STORE-01',
+                        storeId: normalizeStoreId(p.store_id || p.storeId || state.storeId),
                         buyPrice: p.buy_price !== undefined ? p.buy_price : (p.buyPrice || 0),
                         sellPrice: p.sell_price !== undefined ? p.sell_price : (p.sellPrice || 0),
                         expireDate: p.expire_date || p.expireDate || dateOffsetStr(30)
                     }));
                     state.sales = fresh.sales.map(s => ({
                         ...s,
-                        storeId: s.store_id || s.storeId || 'STORE-01',
+                        storeId: normalizeStoreId(s.store_id || s.storeId || state.storeId),
                         dateStr: s.date_str || s.dateStr || dateOffsetStr(0),
                         timeStr: s.time_str || s.timeStr || '',
                         productName: s.product_name || s.productName || '',
@@ -1457,13 +1517,13 @@
                         sellPrice: s.sell_price !== undefined ? s.sell_price : (s.sellPrice || 0),
                         totalRevenue: s.total_revenue !== undefined ? s.total_revenue : (s.totalRevenue || 0)
                     }));
-                    if (fresh.users.length) {
-                        state.users = fresh.users;
-                    }
+                    state.users = fresh.users;
+                    state.storeSummaries = fresh.storeSummaries;
                     state.dbConnected = true;
                     persistLocalState();
+                    syncAuthUI();
                     refreshUI();
-                    if (showToast) notify('Data zimesawazishwa na database!', '#059669');
+                    if (showToast) notify(`Data za ${state.storeId} zimesawazishwa!`, '#059669');
                 } catch (err) {
                     state.dbConnected = false;
                     console.error('syncFromNeon error:', err);
@@ -1593,7 +1653,7 @@
             };
 
             // =====================================================
-            // LOGIN, LOGOUT & SERVER-FIRST USER VERIFICATION
+            // LOGIN, LOGOUT & STORE ISOLATION
             // =====================================================
             function syncAuthUI() {
                 const loginScreen = document.getElementById('loginScreen');
@@ -1608,21 +1668,27 @@
                 } else {
                     loginScreen.classList.add('hidden');
                     appShell.classList.remove('hidden');
-                    const sid = state.storeId || 'STORE-01';
+                    const sid = normalizeStoreId(state.storeId);
+                    const isOwner = state.role === 'owner';
+
                     document.getElementById('headerUserName').textContent = `👤 ${state.user} (${sid})`;
-                    document.getElementById('drawerUserName').textContent = state.user;
+                    document.getElementById('drawerUserName').textContent = `${state.user} [${state.role}]`;
                     document.getElementById('drawerStoreBadge').textContent = `Store ID: ${sid}`;
                     document.getElementById('dashWelcomeUser').textContent = state.user;
                     document.getElementById('dashStoreLabel').textContent = sid;
+
                     const regStore = document.getElementById('regStoreId');
-                    if (regStore && !regStore.value) regStore.value = sid;
+                    if (regStore) {
+                        regStore.value = sid;
+                        regStore.readOnly = !isOwner;
+                    }
                 }
             }
 
             document.getElementById('loginForm').addEventListener('submit', async function (e) {
                 e.preventDefault();
                 const name = document.getElementById('loginUserInput').value.trim();
-                const enteredStore = (document.getElementById('loginStoreInput').value || 'STORE-01').trim().toUpperCase();
+                const enteredStore = normalizeStoreId(document.getElementById('loginStoreInput').value || 'STORE-01');
                 if (!name) return;
 
                 const submitBtn = document.getElementById('loginSubmitBtn');
@@ -1633,13 +1699,18 @@
                 }
 
                 try {
-                    // 1. Hakiki moja kwa moja kwenye server (/api/db -> VERIFY_USER)
                     try {
-                        const verified = await apiPost('VERIFY_USER', { username: name });
+                        const verified = await apiPost('VERIFY_USER', { username: name, storeId: enteredStore });
                         if (verified && verified.user) {
+                            const uRole = String(verified.user.role || 'staff').toLowerCase();
+                            const assignedStore = normalizeStoreId(verified.user.storeId || verified.user.store_id || enteredStore);
+
                             state.user = verified.user.username || name;
-                            state.storeId = String(verified.user.storeId || verified.user.store_id || enteredStore).toUpperCase();
+                            state.role = uRole;
+                            state.storeId = uRole === 'owner' ? enteredStore : assignedStore;
+
                             SafeStore.set(KEYS.USER, state.user);
+                            SafeStore.set(KEYS.ROLE, state.role);
                             SafeStore.set(KEYS.STORE_ID, state.storeId);
                             syncAuthUI();
                             switchPage('dashboard');
@@ -1653,11 +1724,9 @@
                             notify(verifyErr.message || 'Jina hili halijasajiliwa au limefutwa na mmiliki wa mfumo.', '#dc2626');
                             return;
                         }
-                        // Kama endpoint ya VERIFY_USER haikupatikana (mfano offline), vuta list ya users
                         await syncFromNeon(false);
                     }
 
-                    // 2. Ukaguzi wa pili kwenye state.users zilizovutwa
                     if (state.dbConnected && Array.isArray(state.users) && state.users.length > 0) {
                         const found = state.users.find(
                             u => String(u.username || '').trim().toLowerCase() === name.toLowerCase()
@@ -1666,19 +1735,25 @@
                             notify('Jina hili halijasajiliwa au limefutwa na mmiliki wa mfumo.', '#dc2626');
                             return;
                         }
+                        const uRole = String(found.role || 'staff').toLowerCase();
+                        const assignedStore = normalizeStoreId(found.store_id || found.storeId || enteredStore);
                         state.user = found.username;
-                        state.storeId = String(found.store_id || found.storeId || enteredStore).toUpperCase();
+                        state.role = uRole;
+                        state.storeId = uRole === 'owner' ? enteredStore : assignedStore;
                     } else {
                         state.user = name;
+                        state.role = 'staff';
                         state.storeId = enteredStore;
                     }
 
                     SafeStore.set(KEYS.USER, state.user);
+                    SafeStore.set(KEYS.ROLE, state.role);
                     SafeStore.set(KEYS.STORE_ID, state.storeId);
                     syncAuthUI();
                     switchPage('dashboard');
                     launchFireworks();
                     notify(`Karibu, ${state.user} (${state.storeId})!`, '#059669');
+                    await syncFromNeon(false);
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
@@ -1690,10 +1765,17 @@
             document.getElementById('logoutBtn').addEventListener('click', function () {
                 launchFireworks();
                 state.user = null;
+                state.role = 'staff';
+                state.products = [];
+                state.sales = [];
+                state.storeSummaries = [];
                 SafeStore.remove(KEYS.USER);
+                SafeStore.remove(KEYS.ROLE);
+                persistLocalState();
                 document.getElementById('loginUserInput').value = '';
                 setTimeout(() => {
                     syncAuthUI();
+                    refreshUI();
                     notify('Umetoka kwenye mfumo (Logged Out).', '#334155');
                 }, 260);
             });
@@ -1815,7 +1897,9 @@
                 const buyPrice = parseFloat(document.getElementById('regBuyPrice').value);
                 const sellPrice = parseFloat(document.getElementById('regSellPrice').value);
                 const expireDate = document.getElementById('regExpire').value;
-                const storeId = (document.getElementById('regStoreId').value || state.storeId || 'STORE-01').trim().toUpperCase();
+                const storeId = state.role === 'owner'
+                    ? normalizeStoreId(document.getElementById('regStoreId').value || state.storeId)
+                    : normalizeStoreId(state.storeId);
 
                 if (!name || isNaN(qty) || qty <= 0 || !expireDate) {
                     notify('Tafadhali jaza taarifa zote sahihi za bidhaa.', '#dc2626');
@@ -1839,10 +1923,12 @@
                     console.warn('API save fallback:', err.message);
                 }
 
-                state.products.unshift(newProd);
+                if (normalizeStoreId(state.storeId) === storeId) {
+                    state.products.unshift(newProd);
+                }
                 persistLocalState();
                 e.target.reset();
-                document.getElementById('regStoreId').value = state.storeId || 'STORE-01';
+                document.getElementById('regStoreId').value = state.storeId;
                 launchFireworks();
                 notify(`Bidhaa "${name}" (${storeId}) imehifadhiwa!`, '#059669');
                 refreshUI();
@@ -1862,12 +1948,12 @@
                 );
 
                 if (filtered.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna bidhaa kwenye stock.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna bidhaa kwenye stock ya store hii.</td></tr>`;
                     return;
                 }
 
                 tbody.innerHTML = filtered.map(p => {
-                    const sid = p.storeId || p.store_id || 'STORE-01';
+                    const sid = normalizeStoreId(p.storeId || p.store_id || state.storeId);
                     const alarms = getProductAlarms(p);
                     const rowClass = alarms.length ? alarms[0].rowClass : '';
                     const badgesHtml = alarms.length
@@ -1916,8 +2002,10 @@
                 const idx = state.products.findIndex(p => p.id === id);
                 if (idx === -1 || isNaN(qty) || qty < 0 || !expire) return;
 
+                const sid = normalizeStoreId(state.products[idx].storeId || state.storeId);
+
                 try {
-                    await apiPost('UPDATE_PRODUCT', { id, qty, expireDate: expire });
+                    await apiPost('UPDATE_PRODUCT', { id, qty, expireDate: expire, storeId: sid });
                 } catch (err) {
                     console.warn('API update fallback:', err.message);
                 }
@@ -1932,8 +2020,11 @@
             });
 
             window.deleteStock = async function (id) {
+                const target = state.products.find(p => p.id === id);
+                const sid = normalizeStoreId((target && target.storeId) || state.storeId);
+
                 try {
-                    await apiPost('DELETE_PRODUCT', { id });
+                    await apiPost('DELETE_PRODUCT', { id, storeId: sid });
                 } catch (err) {
                     console.warn('API delete fallback:', err.message);
                 }
@@ -1955,7 +2046,7 @@
                 const prev = saleSelect.value;
                 saleSelect.innerHTML = `<option value="">-- Chagua bidhaa ya kuuza --</option>` +
                     state.products.map(p => {
-                        const sid = p.storeId || p.store_id || 'STORE-01';
+                        const sid = normalizeStoreId(p.storeId || p.store_id || state.storeId);
                         return `<option value="${p.id}" ${p.qty <= 0 ? 'disabled' : ''}>${p.name} [${sid}] (Stock: ${p.qty} ${p.unit} @ TZS ${formatMoney(p.sellPrice)})</option>`;
                     }).join('');
                 if (prev && state.products.some(p => p.id === prev)) {
@@ -1977,7 +2068,7 @@
                     prof.textContent = 'TZS 0';
                     return;
                 }
-                const sid = prod.storeId || prod.store_id || 'STORE-01';
+                const sid = normalizeStoreId(prod.storeId || prod.store_id || state.storeId);
                 hint.textContent = `${sid} | Stock iliyopo: ${prod.qty} ${prod.unit} | Bei ya kuuzia: TZS ${formatMoney(prod.sellPrice)}`;
                 tot.textContent = `TZS ${formatMoney(q * prod.sellPrice)}`;
                 prof.textContent = `TZS ${formatMoney(q * (prod.sellPrice - prod.buyPrice))}`;
@@ -2016,7 +2107,7 @@
                     return;
                 }
 
-                const sid = prod.storeId || prod.store_id || state.storeId || 'STORE-01';
+                const sid = normalizeStoreId(prod.storeId || prod.store_id || state.storeId);
                 const now = new Date();
                 const newSale = {
                     id: 'sale-' + Date.now(),
@@ -2056,11 +2147,11 @@
             function renderHistoryTable() {
                 const tbody = document.getElementById('historyTableBody');
                 if (state.sales.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna historia ya mauzo bado.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b; font-weight:700;">Hakuna historia ya mauzo kwenye store hii bado.</td></tr>`;
                     return;
                 }
                 tbody.innerHTML = state.sales.map(s => {
-                    const sid = s.storeId || s.store_id || 'STORE-01';
+                    const sid = normalizeStoreId(s.storeId || s.store_id || state.storeId);
                     return `
                         <tr>
                             <td>${s.dateStr} <small style="color:#64748b;">${s.timeStr}</small></td>
@@ -2079,7 +2170,7 @@
 
             window.deleteSale = async function (id) {
                 try {
-                    await apiPost('DELETE_SALE', { id });
+                    await apiPost('DELETE_SALE', { id, storeId: state.storeId });
                 } catch (err) {
                     console.warn('API delete sale fallback:', err.message);
                 }
@@ -2093,14 +2184,14 @@
             window.deleteAllHistory = async function () {
                 if (!state.sales.length) return;
                 try {
-                    await apiPost('DELETE_ALL_SALES', {});
+                    await apiPost('DELETE_ALL_SALES', { storeId: state.storeId });
                 } catch (err) {
                     console.warn('API delete all sales fallback:', err.message);
                 }
                 state.sales = [];
                 persistLocalState();
                 launchFireworks();
-                notify('Historia yote ya mauzo imefutwa.', '#dc2626');
+                notify('Historia yote ya mauzo ya store hii imefutwa.', '#dc2626');
                 refreshUI();
             };
 
@@ -2159,7 +2250,7 @@
                 const idSet = new Set(matchingIds);
 
                 try {
-                    await apiPost('DELETE_SALES_BATCH', { ids: matchingIds });
+                    await apiPost('DELETE_SALES_BATCH', { ids: matchingIds, storeId: state.storeId });
                 } catch (err) {
                     console.warn('API batch delete fallback:', err.message);
                 }
@@ -2208,7 +2299,7 @@
                     return;
                 }
                 tbody.innerHTML = list.map(s => {
-                    const sid = s.storeId || s.store_id || 'STORE-01';
+                    const sid = normalizeStoreId(s.storeId || s.store_id || state.storeId);
                     return `
                         <tr>
                             <td><strong>${s.dateStr}</strong> <small style="color:#64748b;">${s.timeStr}</small></td>
@@ -2225,13 +2316,14 @@
             }
 
             // =====================================================
-            // 8. USERS & STORE ID MANAGEMENT
+            // 8. USERS, STORE ID & STORE STOCK SUMMARY
             // =====================================================
             document.getElementById('addUserForm').addEventListener('submit', async function (e) {
                 e.preventDefault();
                 const username = document.getElementById('newUserName').value.trim();
-                const storeId = document.getElementById('newStoreId').value.trim().toUpperCase();
+                const storeId = normalizeStoreId(document.getElementById('newStoreId').value);
                 const storeName = document.getElementById('newStoreName').value.trim() || storeId;
+                const role = String(document.getElementById('newUserRole').value || 'staff').toLowerCase();
                 if (!username || !storeId) return;
 
                 const newUser = {
@@ -2239,7 +2331,8 @@
                     username,
                     store_id: storeId,
                     store_name: storeName,
-                    role: 'staff'
+                    owner_name: state.user || username,
+                    role
                 };
 
                 try {
@@ -2248,6 +2341,7 @@
                         username: newUser.username,
                         storeId: newUser.store_id,
                         storeName: newUser.store_name,
+                        ownerName: newUser.owner_name,
                         role: newUser.role
                     });
                 } catch (err) {
@@ -2268,6 +2362,7 @@
                 renderUsersTable();
                 launchFireworks();
                 notify(`User "${username}" (${storeId}) ameongezwa!`, '#059669');
+                await syncFromNeon(false);
             });
 
             window.deleteSystemUser = async function (id, username) {
@@ -2294,7 +2389,7 @@
                     return;
                 }
                 tbody.innerHTML = state.users.map(u => {
-                    const sid = u.store_id || u.storeId || 'STORE-01';
+                    const sid = normalizeStoreId(u.store_id || u.storeId || 'STORE-01');
                     const sname = u.store_name || u.storeName || sid;
                     const uname = u.username || '';
                     return `
@@ -2307,6 +2402,30 @@
                         </tr>
                     `;
                 }).join('');
+            }
+
+            function renderStoreSummariesTable() {
+                const tbody = document.getElementById('storeSummaryTableBody');
+                if (!tbody) return;
+                const list = Array.isArray(state.storeSummaries) && state.storeSummaries.length
+                    ? state.storeSummaries
+                    : [{
+                        storeId: normalizeStoreId(state.storeId),
+                        storeName: normalizeStoreId(state.storeId),
+                        ownerName: state.role === 'owner' ? (state.user || 'Owner') : 'Store Owner',
+                        productCount: state.products.length,
+                        totalStockQty: state.products.reduce((acc, p) => acc + Number(p.qty || 0), 0)
+                    }];
+
+                tbody.innerHTML = list.map(st => `
+                    <tr>
+                        <td><span class="badge badge-blue">${normalizeStoreId(st.storeId)}</span></td>
+                        <td><strong>${st.storeName || st.storeId}</strong></td>
+                        <td><strong>${st.ownerName || '-'}</strong></td>
+                        <td>${Number(st.productCount || 0)}</td>
+                        <td><strong style="color:#059669;">${formatMoney(st.totalStockQty || 0)}</strong></td>
+                    </tr>
+                `).join('');
             }
 
             // =====================================================
@@ -2409,7 +2528,7 @@
                 const alarmHtml = alarms.length === 0
                     ? `<div style="padding:14px; border-radius:12px; background:#ecfdf5; color:#065f46; font-weight:700; text-align:center;">✅ Hakuna tahadhari yoyote! Bidhaa zote ziko salama.</div>`
                     : alarms.map(a => {
-                        const sid = a.product.storeId || a.product.store_id || 'STORE-01';
+                        const sid = normalizeStoreId(a.product.storeId || a.product.store_id || state.storeId);
                         return `
                             <div style="padding:12px 14px; border-radius:14px; border:1px solid #cbd5e1; background:#fff; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                                 <div>
@@ -2430,13 +2549,16 @@
                 renderHistoryTable();
                 renderProfitSection();
                 renderUsersTable();
+                renderStoreSummariesTable();
             }
 
             renderLogos();
             applyStoredBg();
             syncAuthUI();
             refreshUI();
-            syncFromNeon(false);
+            if (state.user) {
+                syncFromNeon(false);
+            }
             setTimeout(launchFireworks, 300);
         })();
     </script>
