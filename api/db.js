@@ -82,9 +82,9 @@ export default async function handler(req, res) {
           COALESCE(store_id, 'STORE-01') AS "storeId",
           COALESCE(store_name, store_id, 'DRH Main Store') AS "storeName",
           COALESCE(role, 'staff') AS role,
-          active
+          COALESCE(active, TRUE) AS active
         FROM users
-        WHERE active = TRUE
+        WHERE COALESCE(active, TRUE) = TRUE
         ORDER BY created_at DESC NULLS LAST, username ASC
       `;
 
@@ -119,7 +119,7 @@ export default async function handler(req, res) {
     const { action, data } = req.body || {};
 
     if (action === 'VERIFY_USER') {
-      const uname = String(data?.username || '').trim();
+      const uname = String(data?.username || '').trim().toLowerCase();
       if (!uname) {
         return res.status(400).json({ error: 'Jina la mtumiaji linahitajika' });
       }
@@ -130,13 +130,13 @@ export default async function handler(req, res) {
           COALESCE(store_id, 'STORE-01') AS "storeId",
           COALESCE(store_name, store_id, 'DRH Main Store') AS "storeName",
           COALESCE(role, 'staff') AS role,
-          active
+          COALESCE(active, TRUE) AS active
         FROM users
-        WHERE LOWER(username) = LOWER(${uname}) AND active = TRUE
+        WHERE LOWER(TRIM(username)) = ${uname} AND COALESCE(active, TRUE) = TRUE
         LIMIT 1
       `;
       if (!rows.length) {
-        return res.status(401).json({ error: 'Jina halijatambuliwa au limefutwa na mmiliki' });
+        return res.status(401).json({ error: 'Jina hili halijasajiliwa au limefutwa na mmiliki wa mfumo.' });
       }
       return res.status(200).json({ ok: true, user: rows[0] });
     }
