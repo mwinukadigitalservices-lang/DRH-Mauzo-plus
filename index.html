@@ -45,7 +45,6 @@
             transition: background 0.3s ease;
         }
 
-        /* Fullscreen Fireworks Canvas */
         #fireworksCanvas {
             position: fixed;
             inset: 0;
@@ -67,7 +66,6 @@
             padding: 20px;
         }
 
-        /* Buttons */
         .btn {
             display: inline-flex;
             align-items: center;
@@ -97,7 +95,6 @@
         .btn-neutral:hover { background: #cbd5e1; }
         .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
 
-        /* Forms */
         .form-group { margin-bottom: 14px; }
         .form-label {
             display: block;
@@ -129,7 +126,6 @@
             color: #334155;
         }
 
-        /* Grids */
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
         .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
         .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
@@ -141,7 +137,6 @@
             .grid-2, .grid-4 { grid-template-columns: 1fr; }
         }
 
-        /* LOGIN SCREEN */
         #loginScreen {
             position: fixed;
             inset: 0;
@@ -195,7 +190,6 @@
             margin-top: 6px;
         }
 
-        /* TOP HEADER & 3-DASH HAMBURGER */
         header.topbar {
             position: sticky;
             top: 0;
@@ -305,7 +299,6 @@
             text-overflow: ellipsis;
         }
 
-        /* SLIDE-OUT SIDEBAR DRAWER */
         #drawerOverlay {
             position: fixed;
             inset: 0;
@@ -362,7 +355,6 @@
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
         }
 
-        /* MAIN CONTAINER */
         main.container {
             flex: 1;
             max-width: 1220px;
@@ -376,7 +368,6 @@
             gap: 18px;
         }
 
-        /* DEVELOPER BANNER & FOOTER */
         .dev-credit-bar {
             background: rgba(15, 23, 42, 0.94);
             color: #f8fafc;
@@ -411,7 +402,6 @@
             object-fit: cover;
         }
 
-        /* TABLES */
         .table-wrap {
             width: 100%;
             overflow-x: auto;
@@ -440,7 +430,6 @@
             vertical-align: middle;
         }
 
-        /* ALARM COLOR CODING */
         .row-expired { background-color: #fee2e2 !important; }
         .row-expiring { background-color: #fef9c3 !important; }
         .row-lowstock { background-color: #f3e8ff !important; }
@@ -464,7 +453,6 @@
             50% { transform: scale(1.05); }
         }
 
-        /* PAYMENT RADIO OPTIONS */
         .pay-options {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -491,7 +479,6 @@
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
         }
 
-        /* MODALS & TOASTS */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -543,9 +530,7 @@
     <canvas id="fireworksCanvas"></canvas>
     <div id="toastBox"></div>
 
-    <!-- ========================================================= -->
-    <!-- LOGIN SCREEN WITH DRH LOGO                                -->
-    <!-- ========================================================= -->
+    <!-- LOGIN SCREEN -->
     <div id="loginScreen">
         <div class="login-card">
             <div class="drh-logo-box drh-logo-target"></div>
@@ -585,9 +570,7 @@
         </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- MAIN APPLICATION SHELL                                    -->
-    <!-- ========================================================= -->
+    <!-- MAIN APPLICATION SHELL -->
     <div id="appShell" class="hidden" style="display:flex; flex-direction:column; min-height:100vh;">
 
         <header class="topbar">
@@ -668,9 +651,7 @@
 
         <main class="container">
 
-            <!-- ===================================================== -->
-            <!-- 1. DASHBOARD                                          -->
-            <!-- ===================================================== -->
+            <!-- 1. DASHBOARD -->
             <section id="page-dashboard" class="section-view">
                 <div class="dev-credit-bar">
                     <span class="dev-avatar dev-logo-target"></span>
@@ -747,9 +728,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 2. SAJILI BIDHAA                                      -->
-            <!-- ===================================================== -->
+            <!-- 2. SAJILI BIDHAA -->
             <section id="page-register" class="section-view hidden">
                 <div class="card" style="max-width:740px; margin:0 auto; width:100%;">
                     <h2 style="font-size:22px; font-weight:900; margin-bottom:4px;">📦 Sajili Bidhaa Mpya</h2>
@@ -803,7 +782,7 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-success" style="width:100%; padding:14px; font-size:15px;">
+                        <button type="submit" id="registerSubmitBtn" class="btn btn-success" style="width:100%; padding:14px; font-size:15px;">
                             ✅ Hifadhi Bidhaa Kwenye Stock
                         </button>
                     </form>
@@ -815,9 +794,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 3. STOCK ILIYOPO (EDIT & DELETE)                      -->
-            <!-- ===================================================== -->
+            <!-- 3. STOCK ILIYOPO -->
             <section id="page-stock" class="section-view hidden">
                 <div class="card">
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
@@ -853,9 +830,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 4. FANYIA MAUZO                                       -->
-            <!-- ===================================================== -->
+            <!-- 4. FANYIA MAUZO -->
             <section id="page-sales" class="section-view hidden">
                 <div class="card" style="max-width:720px; margin:0 auto; width:100%;">
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
@@ -911,7 +886,7 @@
                         </div>
 
                         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                            <button type="submit" class="btn btn-primary" style="flex:1; padding:14px; font-size:15px;">
+                            <button type="submit" id="saleSubmitBtn" class="btn btn-primary" style="flex:1; padding:14px; font-size:15px;">
                                 💳 Thibitisha & Kamilisha Mauzo
                             </button>
                             <button type="button" id="resetSaleBtn" class="btn btn-danger">
@@ -927,9 +902,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 5. SALES HISTORY                                      -->
-            <!-- ===================================================== -->
+            <!-- 5. SALES HISTORY -->
             <section id="page-history" class="section-view hidden">
                 <div class="card">
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
@@ -966,9 +939,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 6. FAIDA YA SIKU, DATE RANGE SEARCH & TOTAL PROFIT    -->
-            <!-- ===================================================== -->
+            <!-- 6. FAIDA YA SIKU -->
             <section id="page-profit" class="section-view hidden">
                 <div class="card">
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
@@ -1052,9 +1023,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 7. ALARM ZA BIDHAA                                    -->
-            <!-- ===================================================== -->
+            <!-- 7. ALARM ZA BIDHAA -->
             <section id="page-alarms" class="section-view hidden">
                 <div class="card">
                     <h2 style="font-size:22px; font-weight:900; margin-bottom:6px;">🚨 Alarm za Bidhaa (Tahadhari)</h2>
@@ -1075,9 +1044,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 8. USERS, STORE ID & STORE STOCK SUMMARY              -->
-            <!-- ===================================================== -->
+            <!-- 8. USERS, STORE ID & STORE STOCK SUMMARY -->
             <section id="page-users" class="section-view hidden">
                 <div class="card">
                     <h2 style="font-size:22px; font-weight:900; margin-bottom:6px;">👥 Usimamizi wa Users & Store ID</h2>
@@ -1151,9 +1118,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 9. EDIT BACKGROUND & LOGOS                            -->
-            <!-- ===================================================== -->
+            <!-- 9. EDIT BACKGROUND & LOGOS -->
             <section id="page-background" class="section-view hidden">
                 <div class="card" style="max-width:740px; margin:0 auto; width:100%;">
                     <h2 style="font-size:22px; font-weight:900; margin-bottom:4px;">🎨 Edit Background ya Mfumo</h2>
@@ -1215,9 +1180,7 @@
                 </div>
             </section>
 
-            <!-- ===================================================== -->
-            <!-- 10. MAWASILIANO YA AGENT WA DRH.CAMEL CEMENT          -->
-            <!-- ===================================================== -->
+            <!-- 10. MAWASILIANO YA AGENT WA DRH.CAMEL CEMENT -->
             <section id="page-contact" class="section-view hidden">
                 <div class="card" style="max-width:620px; margin:0 auto; width:100%; text-align:center; padding:30px 22px;">
                     <div style="display:flex; justify-content:center; align-items:center; gap:14px; margin-bottom:16px; flex-wrap:wrap;">
@@ -1261,9 +1224,7 @@
         </main>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- EDIT STOCK MODAL                                          -->
-    <!-- ========================================================= -->
+    <!-- EDIT STOCK MODAL -->
     <div id="editModal" class="modal-backdrop hidden">
         <div class="modal-box">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
@@ -1285,16 +1246,14 @@
                     <input type="date" id="editProdExpire" class="form-control" required>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:16px;">
-                    <button type="submit" class="btn btn-primary" style="flex:1;">Hifadhi Mabadiliko</button>
+                    <button type="submit" id="editStockSubmitBtn" class="btn btn-primary" style="flex:1;">Hifadhi Mabadiliko</button>
                     <button type="button" onclick="closeEditModal()" class="btn btn-neutral">Ghairi</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- NOTIFICATION BELL MODAL                                   -->
-    <!-- ========================================================= -->
+    <!-- NOTIFICATION BELL MODAL -->
     <div id="notifModal" class="modal-backdrop hidden">
         <div class="modal-box">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
@@ -1305,9 +1264,6 @@
         </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- APPLICATION JAVASCRIPT                                    -->
-    <!-- ========================================================= -->
     <script>
         (function () {
             'use strict';
@@ -1336,12 +1292,12 @@
             };
 
             const KEYS = {
-                USER: 'drh_plus_user_v5',
-                STORE_ID: 'drh_plus_store_id_v5',
-                ROLE: 'drh_plus_role_v5',
-                PRODUCTS: 'drh_plus_products_v5',
-                SALES: 'drh_plus_sales_v5',
-                USERS: 'drh_plus_users_v5',
+                USER: 'drh_plus_user_v6',
+                STORE_ID: 'drh_plus_store_id_v6',
+                ROLE: 'drh_plus_role_v6',
+                PRODUCTS: 'drh_plus_products_v6',
+                SALES: 'drh_plus_sales_v6',
+                USERS: 'drh_plus_users_v6',
                 BG: 'drh_plus_bg_v4',
                 DRH_LOGO: 'drh_plus_drh_logo_v4',
                 DEV_LOGO: 'drh_plus_dev_logo_v4'
@@ -1444,9 +1400,6 @@
                 SafeStore.set(KEYS.ROLE, state.role);
             }
 
-            // =====================================================
-            // DATABASE API CLIENT (/api/db) WITH STORE ISOLATION
-            // =====================================================
             async function apiGetAll() {
                 const params = new URLSearchParams({
                     storeId: normalizeStoreId(state.storeId),
@@ -1502,20 +1455,21 @@
                     state.products = fresh.products.map(p => ({
                         ...p,
                         storeId: normalizeStoreId(p.store_id || p.storeId || state.storeId),
-                        buyPrice: p.buy_price !== undefined ? p.buy_price : (p.buyPrice || 0),
-                        sellPrice: p.sell_price !== undefined ? p.sell_price : (p.sellPrice || 0),
-                        expireDate: p.expire_date || p.expireDate || dateOffsetStr(30)
+                        buyPrice: Number(p.buy_price !== undefined ? p.buy_price : (p.buyPrice || 0)),
+                        sellPrice: Number(p.sell_price !== undefined ? p.sell_price : (p.sellPrice || 0)),
+                        expireDate: String(p.expire_date || p.expireDate || dateOffsetStr(30)).slice(0, 10)
                     }));
                     state.sales = fresh.sales.map(s => ({
                         ...s,
                         storeId: normalizeStoreId(s.store_id || s.storeId || state.storeId),
-                        dateStr: s.date_str || s.dateStr || dateOffsetStr(0),
+                        dateStr: String(s.date_str || s.dateStr || dateOffsetStr(0)).slice(0, 10),
                         timeStr: s.time_str || s.timeStr || '',
                         productName: s.product_name || s.productName || '',
                         paymentMethod: s.payment_method || s.paymentMethod || 'Cash',
-                        buyPrice: s.buy_price !== undefined ? s.buy_price : (s.buyPrice || 0),
-                        sellPrice: s.sell_price !== undefined ? s.sell_price : (s.sellPrice || 0),
-                        totalRevenue: s.total_revenue !== undefined ? s.total_revenue : (s.totalRevenue || 0)
+                        buyPrice: Number(s.buy_price !== undefined ? s.buy_price : (s.buyPrice || 0)),
+                        sellPrice: Number(s.sell_price !== undefined ? s.sell_price : (s.sellPrice || 0)),
+                        totalRevenue: Number(s.total_revenue !== undefined ? s.total_revenue : (s.totalRevenue || 0)),
+                        profit: Number(s.profit || 0)
                     }));
                     state.users = fresh.users;
                     state.storeSummaries = fresh.storeSummaries;
@@ -1523,12 +1477,12 @@
                     persistLocalState();
                     syncAuthUI();
                     refreshUI();
-                    if (showToast) notify(`Data za ${state.storeId} zimesawazishwa!`, '#059669');
+                    if (showToast) notify(`Data za ${state.storeId} zimesawazishwa na Neon DB!`, '#059669');
                 } catch (err) {
                     state.dbConnected = false;
                     console.error('syncFromNeon error:', err);
                     if (showToast) {
-                        notify('Data za ndani zinaonyeshwa (hakikisha /api/db na database vimeunganishwa).', '#d97706');
+                        notify(`Hitilafu ya DB: ${err.message}`, '#dc2626');
                     }
                 }
             }
@@ -1571,9 +1525,7 @@
             bindImageUpload('settingsDrhLogoInput', KEYS.DRH_LOGO, 'drhLogo', 'Logo ya DRH');
             bindImageUpload('settingsDevLogoInput', KEYS.DEV_LOGO, 'devLogo', 'Logo ya Developer');
 
-            // =====================================================
             // FIREWORKS ENGINE
-            // =====================================================
             const canvas = document.getElementById('fireworksCanvas');
             const ctx = canvas.getContext('2d');
             let sparks = [];
@@ -1649,12 +1601,10 @@
                 el.style.background = bg;
                 el.textContent = msg;
                 box.appendChild(el);
-                setTimeout(() => el.remove(), 3400);
+                setTimeout(() => el.remove(), 3800);
             };
 
-            // =====================================================
-            // LOGIN, LOGOUT & STORE ISOLATION
-            // =====================================================
+            // LOGIN & LOGOUT
             function syncAuthUI() {
                 const loginScreen = document.getElementById('loginScreen');
                 const appShell = document.getElementById('appShell');
@@ -1780,9 +1730,7 @@
                 }, 260);
             });
 
-            // =====================================================
-            // THREE-DASH DRAWER & PAGE ROUTING
-            // =====================================================
+            // DRAWER & ROUTING
             const navDrawer = document.getElementById('navDrawer');
             const drawerOverlay = document.getElementById('drawerOverlay');
 
@@ -1824,9 +1772,7 @@
                 });
             });
 
-            // =====================================================
-            // ALARMS (EXPIRED, EXPIRING SOON, LOW STOCK <100 FOR BAGS)
-            // =====================================================
+            // ALARMS
             function isBagUnit(unit) {
                 const u = String(unit || '').toLowerCase().trim();
                 return u === 'bags' || u === 'bag' || u === 'mifuko' || u === 'mfuko';
@@ -1886,9 +1832,7 @@
                 document.getElementById('notifModal').classList.add('hidden');
             };
 
-            // =====================================================
             // 2. REGISTER PRODUCT
-            // =====================================================
             document.getElementById('registerForm').addEventListener('submit', async function (e) {
                 e.preventDefault();
                 const name = document.getElementById('regName').value.trim();
@@ -1906,6 +1850,12 @@
                     return;
                 }
 
+                const submitBtn = document.getElementById('registerSubmitBtn');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = '⏳ Inahifadhi kwenye Database...';
+                }
+
                 const newProd = {
                     id: 'prod-' + Date.now(),
                     name,
@@ -1919,24 +1869,27 @@
 
                 try {
                     await apiPost('ADD_PRODUCT', newProd);
+                    if (normalizeStoreId(state.storeId) === storeId) {
+                        state.products.unshift(newProd);
+                    }
+                    persistLocalState();
+                    e.target.reset();
+                    document.getElementById('regStoreId').value = state.storeId;
+                    launchFireworks();
+                    notify(`Bidhaa "${name}" (${storeId}) imehifadhiwa kwenye Database!`, '#059669');
+                    await syncFromNeon(false);
+                    refreshUI();
                 } catch (err) {
-                    console.warn('API save fallback:', err.message);
+                    notify(`Imeshindwa kuhifadhi DB: ${err.message}`, '#dc2626');
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = '✅ Hifadhi Bidhaa Kwenye Stock';
+                    }
                 }
-
-                if (normalizeStoreId(state.storeId) === storeId) {
-                    state.products.unshift(newProd);
-                }
-                persistLocalState();
-                e.target.reset();
-                document.getElementById('regStoreId').value = state.storeId;
-                launchFireworks();
-                notify(`Bidhaa "${name}" (${storeId}) imehifadhiwa!`, '#059669');
-                refreshUI();
             });
 
-            // =====================================================
             // 3. STOCK TABLE, EDIT & DELETE
-            // =====================================================
             document.getElementById('stockSearch').addEventListener('input', renderStockTable);
 
             function renderStockTable() {
@@ -2003,20 +1956,30 @@
                 if (idx === -1 || isNaN(qty) || qty < 0 || !expire) return;
 
                 const sid = normalizeStoreId(state.products[idx].storeId || state.storeId);
+                const btn = document.getElementById('editStockSubmitBtn');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = '⏳ Inahifadhi...';
+                }
 
                 try {
                     await apiPost('UPDATE_PRODUCT', { id, qty, expireDate: expire, storeId: sid });
+                    state.products[idx].qty = qty;
+                    state.products[idx].expireDate = expire;
+                    persistLocalState();
+                    closeEditModal();
+                    launchFireworks();
+                    notify('Stock na expire date zimesasishwa kwenye DB!', '#059669');
+                    await syncFromNeon(false);
+                    refreshUI();
                 } catch (err) {
-                    console.warn('API update fallback:', err.message);
+                    notify(`Imeshindwa kusasisha DB: ${err.message}`, '#dc2626');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = 'Hifadhi Mabadiliko';
+                    }
                 }
-
-                state.products[idx].qty = qty;
-                state.products[idx].expireDate = expire;
-                persistLocalState();
-                closeEditModal();
-                launchFireworks();
-                notify('Stock na expire date zimesasishwa!', '#059669');
-                refreshUI();
             });
 
             window.deleteStock = async function (id) {
@@ -2025,20 +1988,17 @@
 
                 try {
                     await apiPost('DELETE_PRODUCT', { id, storeId: sid });
+                    state.products = state.products.filter(p => p.id !== id);
+                    persistLocalState();
+                    launchFireworks();
+                    notify('Bidhaa imefutwa kwenye stock na DB.', '#dc2626');
+                    refreshUI();
                 } catch (err) {
-                    console.warn('API delete fallback:', err.message);
+                    notify(`Imeshindwa kufuta kwenye DB: ${err.message}`, '#dc2626');
                 }
-
-                state.products = state.products.filter(p => p.id !== id);
-                persistLocalState();
-                launchFireworks();
-                notify('Bidhaa imefutwa kwenye stock.', '#dc2626');
-                refreshUI();
             };
 
-            // =====================================================
             // 4. MAKE SALES
-            // =====================================================
             const saleSelect = document.getElementById('saleProductSelect');
             const saleQty = document.getElementById('saleQtyInput');
 
@@ -2107,6 +2067,12 @@
                     return;
                 }
 
+                const btn = document.getElementById('saleSubmitBtn');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = '⏳ Inakamilisha Mauzo...';
+                }
+
                 const sid = normalizeStoreId(prod.storeId || prod.store_id || state.storeId);
                 const now = new Date();
                 const newSale = {
@@ -2126,24 +2092,31 @@
                 };
 
                 try {
-                    await apiPost('ADD_SALE', newSale);
+                    const res = await apiPost('ADD_SALE', newSale);
+                    state.products[prodIdx].qty = Number((prod.qty - q).toFixed(4));
+                    state.sales.unshift(newSale);
+                    persistLocalState();
+                    e.target.reset();
+                    calcLiveSale();
+                    launchFireworks();
+                    if (res && res.lowStock) {
+                        notify(`⚠️ Low stock alarm: ${prod.name} imebaki chini ya ${res.threshold} ${prod.unit}!`, '#7e22ce');
+                    } else {
+                        notify(`Mauzo ya ${prod.name} (${q} ${prod.unit}) [${sid}] yamehifadhiwa kwenye DB!`, '#059669');
+                    }
+                    await syncFromNeon(false);
+                    refreshUI();
                 } catch (err) {
-                    console.warn('API sale fallback:', err.message);
+                    notify(`Imeshindwa kuhifadhi mauzo kwenye DB: ${err.message}`, '#dc2626');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = '💳 Thibitisha & Kamilisha Mauzo';
+                    }
                 }
-
-                state.products[prodIdx].qty = Number((prod.qty - q).toFixed(4));
-                state.sales.unshift(newSale);
-                persistLocalState();
-                e.target.reset();
-                calcLiveSale();
-                launchFireworks();
-                notify(`Mauzo ya ${prod.name} (${q} ${prod.unit}) [${sid}] yamekamilika!`, '#059669');
-                refreshUI();
             });
 
-            // =====================================================
             // 5. SALES HISTORY
-            // =====================================================
             function renderHistoryTable() {
                 const tbody = document.getElementById('historyTableBody');
                 if (state.sales.length === 0) {
@@ -2171,33 +2144,31 @@
             window.deleteSale = async function (id) {
                 try {
                     await apiPost('DELETE_SALE', { id, storeId: state.storeId });
+                    state.sales = state.sales.filter(s => s.id !== id);
+                    persistLocalState();
+                    launchFireworks();
+                    notify('Rekodi ya mauzo imefutwa kwenye DB.', '#dc2626');
+                    refreshUI();
                 } catch (err) {
-                    console.warn('API delete sale fallback:', err.message);
+                    notify(`Imeshindwa kufuta kwenye DB: ${err.message}`, '#dc2626');
                 }
-                state.sales = state.sales.filter(s => s.id !== id);
-                persistLocalState();
-                launchFireworks();
-                notify('Rekodi ya mauzo imefutwa.', '#dc2626');
-                refreshUI();
             };
 
             window.deleteAllHistory = async function () {
                 if (!state.sales.length) return;
                 try {
                     await apiPost('DELETE_ALL_SALES', { storeId: state.storeId });
+                    state.sales = [];
+                    persistLocalState();
+                    launchFireworks();
+                    notify('Historia yote ya mauzo ya store hii imefutwa kwenye DB.', '#dc2626');
+                    refreshUI();
                 } catch (err) {
-                    console.warn('API delete all sales fallback:', err.message);
+                    notify(`Imeshindwa kufuta kwenye DB: ${err.message}`, '#dc2626');
                 }
-                state.sales = [];
-                persistLocalState();
-                launchFireworks();
-                notify('Historia yote ya mauzo ya store hii imefutwa.', '#dc2626');
-                refreshUI();
             };
 
-            // =====================================================
-            // 6. PROFIT (DAILY, DATE RANGE SEARCH & ALL-TIME TOTAL)
-            // =====================================================
+            // 6. PROFIT
             const profitFromDate = document.getElementById('profitFromDate');
             const profitToDate = document.getElementById('profitToDate');
             profitFromDate.value = dateOffsetStr(0);
@@ -2251,15 +2222,14 @@
 
                 try {
                     await apiPost('DELETE_SALES_BATCH', { ids: matchingIds, storeId: state.storeId });
+                    state.sales = state.sales.filter(s => !idSet.has(s.id));
+                    persistLocalState();
+                    launchFireworks();
+                    notify(`Rekodi ${matching.length} za faida zimefutwa kwenye DB!`, '#dc2626');
+                    refreshUI();
                 } catch (err) {
-                    console.warn('API batch delete fallback:', err.message);
+                    notify(`Imeshindwa kufuta kwenye DB: ${err.message}`, '#dc2626');
                 }
-
-                state.sales = state.sales.filter(s => !idSet.has(s.id));
-                persistLocalState();
-                launchFireworks();
-                notify(`Rekodi ${matching.length} za faida zimefutwa!`, '#dc2626');
-                refreshUI();
             };
 
             function renderProfitSection() {
@@ -2315,9 +2285,7 @@
                 }).join('');
             }
 
-            // =====================================================
             // 8. USERS, STORE ID & STORE STOCK SUMMARY
-            // =====================================================
             document.getElementById('addUserForm').addEventListener('submit', async function (e) {
                 e.preventDefault();
                 const username = document.getElementById('newUserName').value.trim();
@@ -2344,25 +2312,23 @@
                         ownerName: newUser.owner_name,
                         role: newUser.role
                     });
+                    const existingIdx = state.users.findIndex(
+                        u => String(u.username || '').trim().toLowerCase() === username.toLowerCase()
+                    );
+                    if (existingIdx !== -1) {
+                        state.users[existingIdx] = { ...state.users[existingIdx], ...newUser };
+                    } else {
+                        state.users.unshift(newUser);
+                    }
+                    persistLocalState();
+                    e.target.reset();
+                    renderUsersTable();
+                    launchFireworks();
+                    notify(`User "${username}" (${storeId}) ameongezwa kwenye DB!`, '#059669');
+                    await syncFromNeon(false);
                 } catch (err) {
-                    console.warn('API add user fallback:', err.message);
+                    notify(`Imeshindwa kuongeza user kwenye DB: ${err.message}`, '#dc2626');
                 }
-
-                const existingIdx = state.users.findIndex(
-                    u => String(u.username || '').trim().toLowerCase() === username.toLowerCase()
-                );
-                if (existingIdx !== -1) {
-                    state.users[existingIdx] = { ...state.users[existingIdx], ...newUser };
-                } else {
-                    state.users.unshift(newUser);
-                }
-
-                persistLocalState();
-                e.target.reset();
-                renderUsersTable();
-                launchFireworks();
-                notify(`User "${username}" (${storeId}) ameongezwa!`, '#059669');
-                await syncFromNeon(false);
             });
 
             window.deleteSystemUser = async function (id, username) {
@@ -2372,13 +2338,13 @@
                 }
                 try {
                     await apiPost('DELETE_USER', { id });
+                    state.users = state.users.filter(u => u.id !== id);
+                    persistLocalState();
+                    renderUsersTable();
+                    notify(`User "${username}" amefutwa kwenye DB.`, '#dc2626');
                 } catch (err) {
-                    console.warn('API delete user fallback:', err.message);
+                    notify(`Imeshindwa kufuta user kwenye DB: ${err.message}`, '#dc2626');
                 }
-                state.users = state.users.filter(u => u.id !== id);
-                persistLocalState();
-                renderUsersTable();
-                notify(`User "${username}" amefutwa.`, '#dc2626');
             };
 
             function renderUsersTable() {
@@ -2428,9 +2394,7 @@
                 `).join('');
             }
 
-            // =====================================================
             // 9. BACKGROUND CUSTOMIZATION
-            // =====================================================
             function applyStoredBg() {
                 const bg = SafeStore.get(KEYS.BG, null);
                 if (!bg) return;
@@ -2493,9 +2457,7 @@
                 notify('Background imerudishwa kama awali.', '#1d4ed8');
             };
 
-            // =====================================================
             // GLOBAL UI REFRESH
-            // =====================================================
             function refreshUI() {
                 const today = dateOffsetStr(0);
                 const todaySales = state.sales.filter(s => s.dateStr === today);
@@ -2563,4 +2525,4 @@
         })();
     </script>
 </body>
-    </html>
+</html>
