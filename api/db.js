@@ -133,10 +133,10 @@ export default async function handler(req, res) {
         ? { cleanId: targetStoreId, stockTbl, salesTbl }
         : await ensureStoreSchema(sql, targetStoreId);
 
-      const productsRows = await sql.query(`
+      const productsRes = await sql.query(`
         SELECT
           id,
-          COALESCE(store_id, '${targetTables.cleanId}') AS "storeId",
+          COALESCE(store_id, $1) AS "storeId",
           name,
           qty::float AS qty,
           unit,
@@ -145,12 +145,13 @@ export default async function handler(req, res) {
           to_char(expire_date::date, 'YYYY-MM-DD') AS "expireDate"
         FROM "${targetTables.stockTbl}"
         ORDER BY created_at DESC NULLS LAST, name ASC
-      `);
+      `, [targetTables.cleanId]);
+      const productsRows = Array.isArray(productsRes) ? productsRes : (productsRes.rows || []);
 
-      const salesRows = await sql.query(`
+      const salesRes = await sql.query(`
         SELECT
           id,
-          COALESCE(store_id, '${targetTables.cleanId}') AS "storeId",
+          COALESCE(store_id, $1) AS "storeId",
           to_char(date_str::date, 'YYYY-MM-DD') AS "dateStr",
           time_str AS "timeStr",
           product_id AS "productId",
@@ -164,7 +165,8 @@ export default async function handler(req, res) {
           profit::float AS profit
         FROM "${targetTables.salesTbl}"
         ORDER BY created_at DESC NULLS LAST, id DESC
-      `);
+      `, [targetTables.cleanId]);
+      const salesRows = Array.isArray(salesRes) ? salesRes : (salesRes.rows || []);
 
       const usersRows = isOwner
         ? await sql`
@@ -195,7 +197,7 @@ export default async function handler(req, res) {
         for (const st of stores) {
           const stId = sanitizeStoreId(st.storeId);
           const stTables = await ensureStoreSchema(sql, stId);
-          const agg = await sql.query(`
+          const aggRes = await sql.query(`
             SELECT
               COUNT(*)::int AS "productCount",
               COALESCE(SUM(qty), 0)::float AS "totalStockQty",
@@ -203,7 +205,8 @@ export default async function handler(req, res) {
               COALESCE(SUM(qty * sell_price), 0)::float AS "stockRetailValue"
             FROM "${stTables.stockTbl}"
           `);
-          const stats = agg[0] || {
+          const aggRows = Array.isArray(aggRes) ? aggRes : (aggRes.rows || []);
+          const stats = aggRows[0] || {
             productCount: 0,
             totalStockQty: 0,
             stockCostValue: 0,
@@ -324,63 +327,113 @@ export default async function handler(req, res) {
     const { cleanId, stockTbl, salesTbl } = await ensureStoreSchema(sql, reqStoreId);
 
     if (action === 'ADD_PRODUCT') {
-      await sql`
-        INSERT INTO ${sql.unsafe(`"${stockTbl}"`)} (
+      const qtyNum = Number(data?.qty ?? 0);
+      const buyNum = Number(data?.buyPrice ?? data?.buy_price ?? 0);
+      const sellNum = Number(data?.sellPrice ?? data?.sell_price ?? 0);
+      const expDate = String(data?.expireDate || data?.expire_date || '').slice(0, 10);
+
+      await sql.query(`
+        INSERT INTO "${stockTbl}" (
           id, store_id, name, qty, unit, buy_price, sell_price, expire_date
         )
-        VALUES (
-          ${data.id}, ${cleanId}, ${data.name}, ${data.qty}, ${data.unit},
-          ${data.buyPrice}, ${data.sellPrice}, ${data.expireDate}
-        )
-      `;
-      const check = isLowStockItem(data.qty, data.unit);
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date)
+        ON CONFLICT (id) DO UPDATE SET
+          name = EXCLUDED.name,
+          qty = EXCLUDED.qty,
+          unit = EXCLUDED.unit,
+          buy_price = EXCLUDED.buy_price,
+          sell_price = EXCLUDED.sell_price,
+          expire_date = EXCLUDED.expire_date,
+          updated_at = NOW()
+      `, [
+        data.id,
+        cleanId,
+        data.name,
+        qtyNum,
+        data.unit || 'bags',
+        buyNum,
+        sellNum,
+        expDate
+      ]);
+
+      const check = isLowStockItem(qtyNum, data.unit);
       return res.status(200).json({ ok: true, lowStock: check.isLow, threshold: check.threshold });
     }
 
     if (action === 'UPDATE_PRODUCT') {
-      await sql`
-        UPDATE ${sql.unsafe(`"${stockTbl}"`)}
-        SET qty = ${data.qty}, expire_date = ${data.expireDate}, updated_at = NOW()
-        WHERE id = ${data.id}
-      `;
-      const updatedRows = await sql`
-        SELECT qty::float AS qty, unit FROM ${sql.unsafe(`"${stockTbl}"`)} WHERE id = ${data.id} LIMIT 1
-      `;
-      const item = updatedRows[0] || { qty: data.qty, unit: '' };
+      const qtyNum = Number(data?.qty ?? 0);
+      const expDate = String(data?.expireDate || data?.expire_date || '').slice(0, 10);
+
+      await sql.query(`
+        UPDATE "${stockTbl}"
+        SET qty = $1, expire_date = $2::date, updated_at = NOW()
+        WHERE id = $3
+      `, [qtyNum, expDate, data.id]);
+
+      const updatedRes = await sql.query(`
+        SELECT qty::float AS qty, unit FROM "${stockTbl}" WHERE id = $1 LIMIT 1
+      `, [data.id]);
+      const updatedRows = Array.isArray(updatedRes) ? updatedRes : (updatedRes.rows || []);
+      const item = updatedRows[0] || { qty: qtyNum, unit: '' };
       const check = isLowStockItem(item.qty, item.unit);
       return res.status(200).json({ ok: true, lowStock: check.isLow, threshold: check.threshold });
     }
 
     if (action === 'DELETE_PRODUCT') {
-      await sql`DELETE FROM ${sql.unsafe(`"${stockTbl}"`)} WHERE id = ${data.id}`;
+      await sql.query(`DELETE FROM "${stockTbl}" WHERE id = $1`, [data.id]);
       return res.status(200).json({ ok: true });
     }
 
     if (action === 'ADD_SALE') {
-      await sql`
-        UPDATE ${sql.unsafe(`"${stockTbl}"`)}
-        SET qty = GREATEST(0, qty - ${data.qty}), updated_at = NOW()
-        WHERE id = ${data.productId}
-      `;
-      await sql`
-        INSERT INTO ${sql.unsafe(`"${salesTbl}"`)} (
+      const qtySold = Number(data?.qty ?? 0);
+      const buyNum = Number(data?.buyPrice ?? data?.buy_price ?? 0);
+      const sellNum = Number(data?.sellPrice ?? data?.sell_price ?? 0);
+      const totalRev = Number(data?.totalRevenue ?? data?.total_revenue ?? (qtySold * sellNum));
+      const profitVal = Number(data?.profit ?? (qtySold * (sellNum - buyNum)));
+      const dateStr = String(data?.dateStr || data?.date_str || new Date().toISOString().slice(0, 10)).slice(0, 10);
+      const timeStr = String(data?.timeStr || data?.time_str || '');
+      const payMethod = String(data?.paymentMethod || data?.payment_method || 'Cash');
+      const prodName = String(data?.productName || data?.product_name || '');
+
+      if (data?.productId) {
+        await sql.query(`
+          UPDATE "${stockTbl}"
+          SET qty = GREATEST(0, qty - $1), updated_at = NOW()
+          WHERE id = $2
+        `, [qtySold, data.productId]);
+      }
+
+      await sql.query(`
+        INSERT INTO "${salesTbl}" (
           id, store_id, date_str, time_str, product_id, product_name,
           qty, unit, payment_method, buy_price, sell_price,
           total_revenue, profit
         )
-        VALUES (
-          ${data.id}, ${cleanId}, ${data.dateStr}, ${data.timeStr}, ${data.productId},
-          ${data.productName}, ${data.qty}, ${data.unit}, ${data.paymentMethod},
-          ${data.buyPrice}, ${data.sellPrice}, ${data.totalRevenue}, ${data.profit}
-        )
-      `;
+        VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        ON CONFLICT (id) DO NOTHING
+      `, [
+        data.id,
+        cleanId,
+        dateStr,
+        timeStr,
+        data.productId || null,
+        prodName,
+        qtySold,
+        data.unit || 'bags',
+        payMethod,
+        buyNum,
+        sellNum,
+        totalRev,
+        profitVal
+      ]);
 
       let lowStock = false;
       let threshold = 5;
-      if (data.productId) {
-        const prodRows = await sql`
-          SELECT qty::float AS qty, unit FROM ${sql.unsafe(`"${stockTbl}"`)} WHERE id = ${data.productId} LIMIT 1
-        `;
+      if (data?.productId) {
+        const prodRes = await sql.query(`
+          SELECT qty::float AS qty, unit FROM "${stockTbl}" WHERE id = $1 LIMIT 1
+        `, [data.productId]);
+        const prodRows = Array.isArray(prodRes) ? prodRes : (prodRes.rows || []);
         if (prodRows.length) {
           const check = isLowStockItem(prodRows[0].qty, prodRows[0].unit);
           lowStock = check.isLow;
@@ -392,20 +445,20 @@ export default async function handler(req, res) {
     }
 
     if (action === 'DELETE_SALE') {
-      await sql`DELETE FROM ${sql.unsafe(`"${salesTbl}"`)} WHERE id = ${data.id}`;
+      await sql.query(`DELETE FROM "${salesTbl}" WHERE id = $1`, [data.id]);
       return res.status(200).json({ ok: true });
     }
 
     if (action === 'DELETE_SALES_BATCH') {
       const ids = Array.isArray(data?.ids) ? data.ids : [];
       if (ids.length > 0) {
-        await sql`DELETE FROM ${sql.unsafe(`"${salesTbl}"`)} WHERE id = ANY(${ids})`;
+        await sql.query(`DELETE FROM "${salesTbl}" WHERE id = ANY($1::text[])`, [ids]);
       }
       return res.status(200).json({ ok: true });
     }
 
     if (action === 'DELETE_ALL_SALES') {
-      await sql`DELETE FROM ${sql.unsafe(`"${salesTbl}"`)}`;
+      await sql.query(`DELETE FROM "${salesTbl}"`);
       return res.status(200).json({ ok: true });
     }
 
