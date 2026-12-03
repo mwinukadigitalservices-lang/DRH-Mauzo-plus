@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { Pool } from '@neondatabase/serverless';
 
 function sanitizeStoreId(rawStoreId) {
   const clean = String(rawStoreId || 'STORE-01').trim().toUpperCase();
@@ -24,22 +24,22 @@ function isLowStockItem(qty, unit) {
   };
 }
 
-async function ensureStoreSchema(sql, storeId) {
+async function ensureStoreSchema(pool, storeId) {
   const cleanId = sanitizeStoreId(storeId);
   const slug = storeSlug(cleanId);
   const stockTbl = `stock_${slug}`;
   const salesTbl = `sales_${slug}`;
 
-  await sql`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS store_registry (
       store_id TEXT PRIMARY KEY,
       store_name TEXT NOT NULL,
       owner_name TEXT NOT NULL,
       created_at TIMESTAMPTZ DEFAULT NOW()
     )
-  `;
+  `);
 
-  await sql`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       username TEXT NOT NULL UNIQUE,
@@ -49,15 +49,15 @@ async function ensureStoreSchema(sql, storeId) {
       active BOOLEAN NOT NULL DEFAULT TRUE,
       created_at TIMESTAMPTZ DEFAULT NOW()
     )
-  `;
+  `);
 
-  await sql`
+  await pool.query(`
     INSERT INTO store_registry (store_id, store_name, owner_name)
-    VALUES (${cleanId}, ${cleanId}, 'Owner')
+    VALUES ($1, $2, 'Owner')
     ON CONFLICT (store_id) DO NOTHING
-  `;
+  `, [cleanId, cleanId]);
 
-  await sql.query(`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS "${stockTbl}" (
       id TEXT PRIMARY KEY,
       store_id TEXT NOT NULL,
@@ -72,7 +72,7 @@ async function ensureStoreSchema(sql, storeId) {
     )
   `);
 
-  await sql.query(`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS "${salesTbl}" (
       id TEXT PRIMARY KEY,
       store_id TEXT NOT NULL,
@@ -100,16 +100,16 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'DATABASE_URL haijawekwa kwenye Environment Variables' });
   }
 
-  const sql = neon(connectionString);
+  const pool = new Pool({ connectionString });
 
   try {
     if (req.method === 'GET') {
       const reqStoreId = sanitizeStoreId(req.query?.storeId || 'STORE-01');
       const reqUser = String(req.query?.username || '').trim();
-      const { cleanId, stockTbl, salesTbl } = await ensureStoreSchema(sql, reqStoreId);
+      const { cleanId, stockTbl, salesTbl } = await ensureStoreSchema(pool, reqStoreId);
 
       const userRows = reqUser
-        ? await sql`
+        ? (await pool.query(`
             SELECT
               id,
               username,
@@ -118,9 +118,9 @@ export default async function handler(req, res) {
               LOWER(COALESCE(role, 'staff')) AS role,
               COALESCE(active, TRUE) AS active
             FROM users
-            WHERE LOWER(TRIM(username)) = LOWER(${reqUser}) AND COALESCE(active, TRUE) = TRUE
+            WHERE LOWER(TRIM(username)) = LOWER($1) AND COALESCE(active, TRUE) = TRUE
             LIMIT 1
-          `
+          `, [reqUser])).rows
         : [];
 
       const activeUser = userRows[0] || null;
@@ -131,9 +131,9 @@ export default async function handler(req, res) {
 
       const targetTables = targetStoreId === cleanId
         ? { cleanId: targetStoreId, stockTbl, salesTbl }
-        : await ensureStoreSchema(sql, targetStoreId);
+        : await ensureStoreSchema(pool, targetStoreId);
 
-      const productsRes = await sql.query(`
+      const productsRes = await pool.query(`
         SELECT
           id,
           COALESCE(store_id, $1) AS "storeId",
@@ -146,9 +146,9 @@ export default async function handler(req, res) {
         FROM "${targetTables.stockTbl}"
         ORDER BY created_at DESC NULLS LAST, name ASC
       `, [targetTables.cleanId]);
-      const productsRows = Array.isArray(productsRes) ? productsRes : (productsRes.rows || []);
+      const productsRows = productsRes.rows || [];
 
-      const salesRes = await sql.query(`
+      const salesRes = await pool.query(`
         SELECT
           id,
           COALESCE(store_id, $1) AS "storeId",
@@ -166,10 +166,10 @@ export default async function handler(req, res) {
         FROM "${targetTables.salesTbl}"
         ORDER BY created_at DESC NULLS LAST, id DESC
       `, [targetTables.cleanId]);
-      const salesRows = Array.isArray(salesRes) ? salesRes : (salesRes.rows || []);
+      const salesRows = salesRes.rows || [];
 
       const usersRows = isOwner
-        ? await sql`
+        ? (await pool.query(`
             SELECT
               id,
               username,
@@ -180,24 +180,24 @@ export default async function handler(req, res) {
             FROM users
             WHERE COALESCE(active, TRUE) = TRUE
             ORDER BY created_at DESC NULLS LAST, username ASC
-          `
+          `)).rows
         : (activeUser ? [activeUser] : []);
 
       let storeSummaries = [];
       if (isOwner) {
-        const stores = await sql`
+        const stores = (await pool.query(`
           SELECT
             store_id AS "storeId",
             store_name AS "storeName",
             owner_name AS "ownerName"
           FROM store_registry
           ORDER BY store_id ASC
-        `;
+        `)).rows;
 
         for (const st of stores) {
           const stId = sanitizeStoreId(st.storeId);
-          const stTables = await ensureStoreSchema(sql, stId);
-          const aggRes = await sql.query(`
+          const stTables = await ensureStoreSchema(pool, stId);
+          const aggRes = await pool.query(`
             SELECT
               COUNT(*)::int AS "productCount",
               COALESCE(SUM(qty), 0)::float AS "totalStockQty",
@@ -205,8 +205,7 @@ export default async function handler(req, res) {
               COALESCE(SUM(qty * sell_price), 0)::float AS "stockRetailValue"
             FROM "${stTables.stockTbl}"
           `);
-          const aggRows = Array.isArray(aggRes) ? aggRes : (aggRes.rows || []);
-          const stats = aggRows[0] || {
+          const stats = (aggRes.rows && aggRes.rows[0]) || {
             productCount: 0,
             totalStockQty: 0,
             stockCostValue: 0,
@@ -259,7 +258,7 @@ export default async function handler(req, res) {
       if (!uname) {
         return res.status(400).json({ error: 'Jina la mtumiaji linahitajika' });
       }
-      const rows = await sql`
+      const rows = (await pool.query(`
         SELECT
           id,
           username,
@@ -268,13 +267,14 @@ export default async function handler(req, res) {
           LOWER(COALESCE(role, 'staff')) AS role,
           COALESCE(active, TRUE) AS active
         FROM users
-        WHERE LOWER(TRIM(username)) = ${uname} AND COALESCE(active, TRUE) = TRUE
+        WHERE LOWER(TRIM(username)) = LOWER($1) AND COALESCE(active, TRUE) = TRUE
         LIMIT 1
-      `;
+      `, [uname])).rows;
+
       if (!rows.length) {
         return res.status(401).json({ error: 'Jina hili halijasajiliwa au limefutwa na mmiliki wa mfumo.' });
       }
-      await ensureStoreSchema(sql, rows[0].storeId);
+      await ensureStoreSchema(pool, rows[0].storeId);
       return res.status(200).json({ ok: true, user: rows[0] });
     }
 
@@ -290,28 +290,29 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Jina la user na Store ID vinahitajika' });
       }
 
-      await ensureStoreSchema(sql, storeId);
+      await ensureStoreSchema(pool, storeId);
 
-      await sql`
+      await pool.query(`
         INSERT INTO store_registry (store_id, store_name, owner_name)
-        VALUES (${storeId}, ${storeName}, ${role === 'owner' ? username : ownerName})
+        VALUES ($1, $2, $3)
         ON CONFLICT (store_id) DO UPDATE SET
           store_name = EXCLUDED.store_name,
           owner_name = CASE
-            WHEN ${role} = 'owner' THEN EXCLUDED.owner_name
+            WHEN $4 = 'owner' THEN EXCLUDED.owner_name
             ELSE store_registry.owner_name
           END
-      `;
+      `, [storeId, storeName, role === 'owner' ? username : ownerName, role]);
 
-      await sql`
+      await pool.query(`
         INSERT INTO users (id, username, store_id, store_name, role, active)
-        VALUES (${id}, ${username}, ${storeId}, ${storeName}, ${role}, TRUE)
+        VALUES ($1, $2, $3, $4, $5, TRUE)
         ON CONFLICT (username) DO UPDATE SET
           store_id = EXCLUDED.store_id,
           store_name = EXCLUDED.store_name,
           role = EXCLUDED.role,
           active = TRUE
-      `;
+      `, [id, username, storeId, storeName, role]);
+
       return res.status(200).json({ ok: true });
     }
 
@@ -319,12 +320,12 @@ export default async function handler(req, res) {
       if (!data?.id) {
         return res.status(400).json({ error: 'ID ya user inahitajika' });
       }
-      await sql`DELETE FROM users WHERE id = ${data.id}`;
+      await pool.query(`DELETE FROM users WHERE id = $1`, [data.id]);
       return res.status(200).json({ ok: true });
     }
 
     const reqStoreId = sanitizeStoreId(data?.storeId || data?.store_id || 'STORE-01');
-    const { cleanId, stockTbl, salesTbl } = await ensureStoreSchema(sql, reqStoreId);
+    const { cleanId, stockTbl, salesTbl } = await ensureStoreSchema(pool, reqStoreId);
 
     if (action === 'ADD_PRODUCT') {
       const qtyNum = Number(data?.qty ?? 0);
@@ -332,7 +333,7 @@ export default async function handler(req, res) {
       const sellNum = Number(data?.sellPrice ?? data?.sell_price ?? 0);
       const expDate = String(data?.expireDate || data?.expire_date || '').slice(0, 10);
 
-      await sql.query(`
+      await pool.query(`
         INSERT INTO "${stockTbl}" (
           id, store_id, name, qty, unit, buy_price, sell_price, expire_date
         )
@@ -364,23 +365,22 @@ export default async function handler(req, res) {
       const qtyNum = Number(data?.qty ?? 0);
       const expDate = String(data?.expireDate || data?.expire_date || '').slice(0, 10);
 
-      await sql.query(`
+      await pool.query(`
         UPDATE "${stockTbl}"
         SET qty = $1, expire_date = $2::date, updated_at = NOW()
         WHERE id = $3
       `, [qtyNum, expDate, data.id]);
 
-      const updatedRes = await sql.query(`
+      const updatedRes = await pool.query(`
         SELECT qty::float AS qty, unit FROM "${stockTbl}" WHERE id = $1 LIMIT 1
       `, [data.id]);
-      const updatedRows = Array.isArray(updatedRes) ? updatedRes : (updatedRes.rows || []);
-      const item = updatedRows[0] || { qty: qtyNum, unit: '' };
+      const item = (updatedRes.rows && updatedRes.rows[0]) || { qty: qtyNum, unit: '' };
       const check = isLowStockItem(item.qty, item.unit);
       return res.status(200).json({ ok: true, lowStock: check.isLow, threshold: check.threshold });
     }
 
     if (action === 'DELETE_PRODUCT') {
-      await sql.query(`DELETE FROM "${stockTbl}" WHERE id = $1`, [data.id]);
+      await pool.query(`DELETE FROM "${stockTbl}" WHERE id = $1`, [data.id]);
       return res.status(200).json({ ok: true });
     }
 
@@ -396,14 +396,14 @@ export default async function handler(req, res) {
       const prodName = String(data?.productName || data?.product_name || '');
 
       if (data?.productId) {
-        await sql.query(`
+        await pool.query(`
           UPDATE "${stockTbl}"
           SET qty = GREATEST(0, qty - $1), updated_at = NOW()
           WHERE id = $2
         `, [qtySold, data.productId]);
       }
 
-      await sql.query(`
+      await pool.query(`
         INSERT INTO "${salesTbl}" (
           id, store_id, date_str, time_str, product_id, product_name,
           qty, unit, payment_method, buy_price, sell_price,
@@ -430,12 +430,11 @@ export default async function handler(req, res) {
       let lowStock = false;
       let threshold = 5;
       if (data?.productId) {
-        const prodRes = await sql.query(`
+        const prodRes = await pool.query(`
           SELECT qty::float AS qty, unit FROM "${stockTbl}" WHERE id = $1 LIMIT 1
         `, [data.productId]);
-        const prodRows = Array.isArray(prodRes) ? prodRes : (prodRes.rows || []);
-        if (prodRows.length) {
-          const check = isLowStockItem(prodRows[0].qty, prodRows[0].unit);
+        if (prodRes.rows && prodRes.rows.length) {
+          const check = isLowStockItem(prodRes.rows[0].qty, prodRes.rows[0].unit);
           lowStock = check.isLow;
           threshold = check.threshold;
         }
@@ -445,20 +444,20 @@ export default async function handler(req, res) {
     }
 
     if (action === 'DELETE_SALE') {
-      await sql.query(`DELETE FROM "${salesTbl}" WHERE id = $1`, [data.id]);
+      await pool.query(`DELETE FROM "${salesTbl}" WHERE id = $1`, [data.id]);
       return res.status(200).json({ ok: true });
     }
 
     if (action === 'DELETE_SALES_BATCH') {
       const ids = Array.isArray(data?.ids) ? data.ids : [];
       if (ids.length > 0) {
-        await sql.query(`DELETE FROM "${salesTbl}" WHERE id = ANY($1::text[])`, [ids]);
+        await pool.query(`DELETE FROM "${salesTbl}" WHERE id = ANY($1::text[])`, [ids]);
       }
       return res.status(200).json({ ok: true });
     }
 
     if (action === 'DELETE_ALL_SALES') {
-      await sql.query(`DELETE FROM "${salesTbl}"`);
+      await pool.query(`DELETE FROM "${salesTbl}"`);
       return res.status(200).json({ ok: true });
     }
 
@@ -466,5 +465,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('Neon DB Error:', err);
     return res.status(500).json({ error: err.message || 'Hitilafu ya database' });
+  } finally {
+    await pool.end().catch(() => {});
   }
 }
